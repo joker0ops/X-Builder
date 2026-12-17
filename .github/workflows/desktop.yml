@@ -1,0 +1,104 @@
+name: Desktop packages and smoke tests
+
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+jobs:
+  desktop:
+    name: W01 / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-24.04]
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: "false"
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          package-manager-cache: false
+
+      - name: Install Linux runtime and packaging utilities
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            xvfb xauth libgtk-3-0t64 libnss3 libgbm1 libasound2t64 libxss1 \
+            libnotify4 fakeroot dpkg-dev fonts-noto-cjk
+
+      - run: npm ci
+      - run: npm run check
+      - run: npm run build
+      - run: npm run pack
+
+      # Use the bundled Chromium helper on the ephemeral CI host only.
+      # Never disable the browser sandbox or change global AppArmor settings.
+      - name: Prepare Linux Chromium sandbox
+        if: runner.os == 'Linux'
+        run: |
+          helper=release/linux-unpacked/chrome-sandbox
+          test -f "$helper"
+          test "$(realpath "$helper")" = "$PWD/$helper"
+          sudo chown root:root "$helper"
+          sudo chmod 4755 "$helper"
+
+      - name: Launch packaged executable on Linux (X11)
+        if: runner.os == 'Linux'
+        run: xvfb-run -a -s "-screen 0 1440x900x24" npm run test:desktop
+
+      - name: Launch packaged executable on Windows or macOS
+        if: runner.os != 'Linux'
+        run: npm run test:desktop
+
+      # Both package scripts specify --publish never. This job checks the
+      # unpacked application and builds installers, it does not install them.
+      - run: npm run dist
+      - name: Check expected installer formats
+        shell: bash
+        run: |
+          node --input-type=module <<'JS'
+          import { readdirSync, statSync } from 'node:fs';
+          const expected = { win32: ['.exe'], darwin: ['.dmg'], linux: ['.AppImage', '.deb'] };
+          const files = readdirSync('release', { withFileTypes: true }).filter(f => f.isFile());
+          for (const suffix of expected[process.platform]) {
+            const ok = files.some(f => f.name.endsWith(suffix) && statSync('release/' + f.name).size > 0);
+            if (!ok) throw new Error('Missing installer ' + suffix);
+          }
+          JS
+
+      - name: Keep smoke evidence even on test failure
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: smoke-${{ runner.os }}-${{ runner.arch }}-${{ github.run_attempt }}
+          retention-days: 14
+          if-no-files-found: error
+          path: |
+            reports/**/*.json
+            reports/**/*.log
+            reports/**/*.png
+            reports/**/*.md
+
+      - name: Keep test installers
+        uses: actions/upload-artifact@v6
+        with:
+          name: installers-${{ runner.os }}-${{ runner.arch }}-${{ github.run_attempt }}
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            release/*.exe
+            release/*.dmg
+            release/*.AppImage
+            release/*.deb

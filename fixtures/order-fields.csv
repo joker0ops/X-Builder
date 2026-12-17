@@ -1,0 +1,6 @@
+字段名,中文名称,数据类型,JSON Pointer,示例值,说明
+orderId,订单编号,文本,/orderId,000012,保留前导零
+items[0].sku,商品编码,文本,/items/0/sku,KB-082-W,第一行商品
+items[0].quantity,购买数量,整数,/items/0/quantity,2,第一行商品的件数
+items[1].sku,商品编码,文本,/items/1/sku,MS-032-B,第二行商品
+items[1].quantity,购买数量,整数,/items/1/quantity,1,第二行商品的件数

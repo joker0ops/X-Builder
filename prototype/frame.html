@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>X-Builder · 文档工作台</title>
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:#eef2f7;color:#202b3d;font:13px/1.5 "Segoe UI","Microsoft YaHei UI","PingFang SC","Noto Sans CJK SC",sans-serif;overflow:auto;--xb:#315fea;--xl:#e0e5ed;--xm:#627086}
+button,input,textarea,select{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer}
+button:disabled{cursor:default;opacity:.5}
+button:focus-visible{outline:2px solid var(--xb);outline-offset:-2px}
+#xb{display:flex;flex-direction:column;height:100%;min-width:860px;min-height:570px;overflow:hidden}
+#xbar,#xbody,#xtabs,#xstrip,.xline,.xb-btn,.file-ico,#xrail,#xbrand,#xprojname,.xtitle,.xrow,.xbox,.xfile{display:flex;align-items:center}
+#xbar{height:48px;flex:none;padding:0 14px 0 13px;background:white;border-bottom:1px solid var(--xl);gap:10px;position:relative}
+#xbrand{gap:9px;font-size:16px;font-weight:700;letter-spacing:-.45px;color:#162037}
+#xbrand svg{width:26px;height:26px}
+.xsep{width:1px;height:18px;background:var(--xl);margin:0 5px}
+#xprojname{font-weight:600;gap:8px}
+#xbar .xright{display:flex;align-items:center;gap:7px;margin-left:auto}
+.xb-btn,.xfile,.xrow,#xprojname{border-radius:6px;min-height:30px;gap:7px;padding:0 9px;text-align:left}
+.xb-btn{font-weight:500;justify-content:center;white-space:nowrap}
+.xb-btn:not(.xmain):hover,.xfile:hover,.xrow:hover,#xprojname:hover,#xb .xcur{background:#eaf0f9}
+.xb-btn.small{width:30px;padding:0;flex:none}
+.xb-btn.xmain{background:var(--xb);color:white;box-shadow:0 1px 2px #1645a726;padding:0 13px}
+.xb-btn.xmain:hover{background:#234bcd}
+.xb-btn.outline{border:1px solid #d9e0eb;background:white}
+.xb-btn svg,.xfile svg,.xrow svg,#xprojname svg{flex:none}
+#xsearch{position:absolute;left:50%;transform:translateX(-50%);width:clamp(190px,25%,390px);border-radius:7px;color:#6c798f;background:#f4f6fa;justify-content:flex-start;border:1px solid #e6ebf3;font-size:12px}
+#xsearch:hover{border-color:#b9c8ed}
+.xkey{margin-left:auto;font:11px/1.35 "Segoe UI",sans-serif;background:white;border:1px solid #dde3ee;color:#707d92;border-radius:4px;padding:1px 5px}
+#xstate{color:#66748a;display:flex;gap:5px;align-items:center;font-size:12px}
+#xstate i{width:6px;height:6px;background:#209966;border-radius:50%}
+#xstate.dirty i{background:#d78b19}
+#xbody{flex:1;min-height:0;align-items:stretch}
+#xrail{width:48px;flex:none;flex-direction:column;gap:9px;padding:10px 0;background:#f3f6fb;border-right:1px solid var(--xl);color:#58677e}
+#xrail .xb-btn{width:34px;height:34px;border-radius:8px}
+#xrail .xcur{background:#e2eaff;color:#2456e2}
+#xrail .xgap{width:22px;height:1px;background:#dfe5ef}
+#xrail .end{margin-top:auto}
+#xtree{display:flex;flex-direction:column;min-width:0;width:210px;background:#f9fafd;border-right:1px solid var(--xl);padding:0 8px;flex:none}
+#xtree[hidden],.xhost[hidden]{display:none!important}
+.xtitle{min-height:40px;padding:0 2px 0 9px;font-size:12px;font-weight:600;letter-spacing:.5px;margin-bottom:6px;color:#516079}
+.xtitle .xb-btn{color:#667489}
+#xtree .xrow,#xtree .xfile{width:100%;gap:7px;height:33px;padding:0 7px;font-size:12.5px;white-space:nowrap}
+#xtree .xfile{padding-left:24px;color:#364154}
+#xtree .xfile.active{background:#e5edff;color:#244ebc;font-weight:550}
+#xtree .xrow{font-weight:550}
+#xtree .xfile span,.xcut{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.xunder{font-size:11px;color:#78869b}
+#xtree .xitems{flex:1;min-height:0;overflow-y:auto}
+.xfill{flex:1}
+#xtree .xfoot{border-top:1px solid var(--xl);padding:9px 0}
+#xtree .xfoot .xrow{font-weight:400;color:#526177}
+#xarea{min-width:0;display:flex;flex-direction:column;flex:1;background:#fff}
+#xstrip{height:39px;flex:none;border-bottom:1px solid var(--xl);background:#f3f6fa}
+#xtabs{flex:0 1 auto;min-width:0;height:100%;overflow-x:auto;scrollbar-width:none}
+#xtabs::-webkit-scrollbar{display:none}
+.xtab{display:flex;align-items:center;height:100%;border-right:1px solid var(--xl);position:relative;flex:none;color:#58677c;gap:4px;padding:0 8px 0 13px}
+.xtab[aria-selected=true]{color:#1e293c;background:#fff;box-shadow:inset 0 2px 0 var(--xb)}
+.xtab:hover{background:white}
+.xtab .xopen{display:flex;height:100%;align-items:center;gap:8px;font-size:12.5px;padding:0;font-weight:500;max-width:240px}
+.xtab .xclose{display:grid;place-items:center;opacity:.28;width:20px;height:20px;border-radius:4px;padding:0;margin-left:4px}
+.xtab:hover .xclose,.xtab .xclose.unsaved,.xtab[aria-selected=true] .xclose{opacity:.8}
+.xclose:hover{background:#e4eaf3}
+.xdirty{width:7px;height:7px;background:#345ed4;border-radius:100%;flex:none}
+.xclose:not(.unsaved) b,.xclose.unsaved:hover b,.xclose.unsaved:not(:hover) svg{display:none}
+#xstrip>.xb-btn{margin:0 4px;color:#607084}
+#xedit{flex:1;min-height:0;min-width:0;position:relative;isolation:isolate}
+.xhost{position:absolute;inset:0;min-width:0;min-height:0}
+.xempty{height:100%;display:grid;place-content:center;justify-items:center;gap:12px;background:#fafbfd;color:#40516c}
+.xempty .xline{gap:8px}
+#xmodal{border:1px solid #dbe1eb;border-radius:12px;width:min(480px,92vw);padding:0;color:inherit;box-shadow:0 20px 75px #15284935}
+#xmodal.wide{width:min(690px,92vw)}
+#xmodal::backdrop{background:#182c4738}
+#xmodal .xtitle{padding:14px 18px 0 22px;letter-spacing:0;font-size:16px;font-weight:650;color:#17223a}
+#xform{padding:12px 22px 22px;max-height:75vh;overflow:auto}
+#xform p{font-size:13px;color:#566782;margin:3px 0 15px}
+#xform .xline{gap:9px}
+#xform .xrow{width:100%;min-height:40px;gap:11px;border-bottom:1px solid #f0f2f6}
+#xform .xrow small{color:#738098;margin-left:auto}
+#xform .xentry{width:100%;min-height:36px;border:1px solid #cfd7e3;border-radius:6px;padding:6px 9px;margin-bottom:10px;background:white}
+#xform .xentry:focus{outline:2px solid #b3c7ff;border-color:#5072de}
+#xform .xerr{font-size:12px;color:#bc3434;min-height:22px}
+#xtemplates,.xblank{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:15px}
+.xblank{grid-template-columns:repeat(4,minmax(0,1fr))}
+.xblank button,.xtpl{border:1px solid var(--xl);border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:left;gap:10px;padding:13px 7px}
+.xtpl{flex-direction:column;align-items:stretch;gap:2px;padding:9px}
+.xtpl strong{font-size:13px;margin-top:4px}
+.xtpl span{font-size:12px;color:var(--xm)}
+.xtpl svg{height:95px;width:100%;background:#f6f8fc;padding:10px;border-radius:5px}
+.xblank button:hover,.xtpl:hover{background:#f7faff;border-color:#89a7f8}
+.xtpl:hover svg{background:#edf2fc}
+.xnet{background:radial-gradient(#d8dfec 1px,transparent 1px) 0 0/14px 14px,#f7f9fd;border:1px solid var(--xl);border-radius:9px;display:grid;grid-template-columns:34% 1fr;align-items:center;padding:12px 14px;overflow:auto;min-height:124px;max-height:330px;margin-bottom:18px}
+.xnet .xhub,.xnet .xneighbor{width:100%;min-width:0;display:flex;align-items:center;gap:8px;border:1px solid #9bb0ea;border-radius:7px;background:#edf3ff;color:#204ca0;padding:11px;font-weight:600;text-align:left}
+.xnet .xneighbor{font-weight:500;background:white;border-color:#d1dbed;color:#283b58}
+.xneighbor:hover{border-color:var(--xb);background:#f7faff}
+.xnet .xlinks{min-width:0;position:relative;display:grid;gap:6px}
+.xnet .xlinks:before{content:'';position:absolute;left:0;top:32px;bottom:32px;border-left:1px solid #9db1d5}
+.xnet .xbranch{display:grid;grid-template-columns:34% minmax(0,1fr) 24px;align-items:center;height:58px;position:relative}
+.xnet .xbranch .xtie{display:flex;align-items:center;justify-content:center;position:relative;color:#516890;font-size:12px;gap:4px}
+.xnet .xtie:before{content:'';height:1px;background:#9db1d5;position:absolute;left:0;right:0}
+.xnet .xtie span,.xnet .xtie svg{z-index:1;background:#f7f9fd;max-width:74%}
+.xnet .xtie svg{position:absolute;right:0}
+.xnet .xtie.reverse svg{left:0}
+.xnet .xbranch .xb-btn{width:24px;color:#6a7992}
+#xform .xcard>button{border:1px solid var(--xl);border-radius:8px;display:flex;align-items:center;text-align:left;gap:13px;padding:15px}
+#xform .xcard>button:hover{border-color:var(--xb);background:#f5f8ff}
+#xform .xcard small{display:block;color:#728099;margin-top:2px}
+#xform h4{margin:13px 0 6px}
+#xform .xlist{max-height:326px;overflow:auto}
+#xform .xn{background:#f3f6fa;border-radius:6px;padding:12px 14px;margin:10px 0;line-height:1.8}
+#xform kbd{font-family:inherit;font-size:12px;background:#f4f6f9;border:1px solid #dfe5ef;border-radius:4px;padding:2px 6px}
+#xmsg{pointer-events:none;position:fixed;bottom:34px;left:50%;transform:translate(-50%,8px);opacity:0;border-radius:7px;background:#172640;color:#fff;padding:9px 17px;box-shadow:0 5px 22px #152e5621;font-size:13px;z-index:99999;transition:.15s}
+#xmsg.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:1200px){#xstate{display:none}#xtree{width:178px}#xsearch{width:190px}#xprojname{font-size:12px}}
+@media(max-width:990px){#xsearch{width:34px;position:static;transform:none}#xsearch span,#xsearch kbd{display:none}#xbar{gap:5px}}
+</style>
+</head>
+<body>
+<div id="xb">
+<header id="xbar"></header>
+<div id="xbody">
+<nav id="xrail" aria-label="工作区"></nav>
+<aside id="xtree" aria-label="项目文件"></aside>
+<div id="xarea"><div id="xstrip"><div id="xtabs" role="tablist" aria-label="打开的文档"></div></div><main id="xedit"></main></div>
+</div>
+</div>
+<dialog id="xmodal"><div class="xtitle"></div><div id="xform"></div></dialog>
+<div id="xmsg" role="status"></div>
+<input id="xfopen" type="file" accept=".md,.markdown,.json,.jsonc,.xtable,.xdiagram,.csv,.tsv" hidden>
+<!-- insert scripts -->
+</body>
+</html>

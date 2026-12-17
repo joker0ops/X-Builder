@@ -1,0 +1,40 @@
+{
+  "name": "x-builder-desktop",
+  "productName": "X-Builder",
+  "version": "0.1.0",
+  "private": true,
+  "description": "X-Builder 本地多类型文档编辑器",
+  "author": "X-Builder",
+  "license": "UNLICENSED",
+  "main": "build/main.cjs",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "start": "npm run build && electron .",
+    "dev": "npm start",
+    "test": "tsx --test tests/contracts/*.test.ts",
+    "check": "npm run typecheck && npm test && node checks/documents.cjs",
+    "pack": "electron-builder --config electron-builder.cjs --dir --publish never",
+    "dist": "electron-builder --config electron-builder.cjs --publish never",
+    "test:desktop": "node tests/desktop/smoke.mjs",
+    "verify": "npm run check && npm run build && npm run pack && npm run test:desktop"
+  },
+  "devDependencies": {
+    "@types/node": "^24.9.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "electron": "45.8.1",
+    "electron-builder": "26.18.0",
+    "esbuild": "^0.27.0",
+    "lucide-react": "^0.577.0",
+    "playwright-core": "^1.62.1",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "tsx": "^4.21.0",
+    "typescript": "~5.9.3",
+    "vite": "^8.0.0"
+  }
+}
