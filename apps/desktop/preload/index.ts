@@ -21,6 +21,7 @@ const desktop: Desktop = {
   open: kind => ipcRenderer.send(events.open, kind),
   activate: id => ipcRenderer.send(events.activate, id),
   close: id => ipcRenderer.send(events.close, id),
+  tabMenu: id => ipcRenderer.send(events.tabMenu,id),
   dismiss: () => ipcRenderer.send(events.dismiss),
   newText: () => ipcRenderer.send(events.fresh),
   edit(id, text, generation) {
@@ -32,10 +33,19 @@ const desktop: Desktop = {
   exportCopy: () => ipcRenderer.send(events.exportCopy),
   resolve: choice => ipcRenderer.send(events.resolve, choice),
   recover: (id, mode) => ipcRenderer.send(events.recover, { id, mode }),
+  find: query=>ipcRenderer.invoke(events.find,query),
+  reorder: (from,to)=>ipcRenderer.send(events.reorder,{from,to}),
+  reopen: ()=>ipcRenderer.send(events.reopen),
+  view: (id,view)=>ipcRenderer.send(events.view,{id,view}),
+  locate(id,start,end){
+    ipcRenderer.send(events.activate,id)
+    window.dispatchEvent(new CustomEvent('xb-locate',{detail:{id,start,end}}))
+  },
 }
 
 if (process.isMainFrame) {
   contextBridge.exposeInMainWorld('desktop', desktop)
+  ipcRenderer.on(events.command,(_e,action:string)=>window.dispatchEvent(new CustomEvent('xb-command',{detail:action})))
   ipcRenderer.on(events.history, (_e, redo:boolean) =>
     window.dispatchEvent(new CustomEvent('xb-history', {detail:redo})))
   // File paths only originate from an OS drag, never from renderer strings.

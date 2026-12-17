@@ -1,0 +1,24 @@
+.workspace-body {position:relative;display:flex;flex:1;min-width:0;min-height:0}
+.work-area {display:flex;flex:1;min-width:0;min-height:0;flex-direction:column}
+.rail {display:flex;flex-direction:column;gap:6px;padding:10px 6px;flex:none;background:var(--paper);border-right:1px solid var(--line)}
+.rail button {width:34px;height:34px;display:grid;place-items:center;color:var(--muted)}
+.rail button[aria-pressed=true] {color:#234ec9;background:#e2eafa}
+.rail button:last-child {margin-top:auto}
+.local-find {display:flex;justify-content:flex-end;gap:5px;padding:8px 12px;border-bottom:1px solid var(--line);align-items:center}
+.local-find input {padding:6px 8px;border:1px solid var(--line);border-radius:5px;background:transparent;color:inherit;min-width:50px}
+.local-find button {padding:5px;display:grid;place-items:center;min-width:28px}
+.local-find span {font-size:12px;color:var(--muted);white-space:nowrap}
+html[data-theme=dark] {color-scheme:dark;background:#181e2a;color:#e2e7f1;--blue:#527af6;--line:#344057;--paper:#202939;--muted:#b3bfd2}
+html[data-theme=dark] :is(h1,.brand,.draft strong,.tab.current,.hero .new-text,.unsaved,.diagram,.json,.table,.markdown,.any) {color:#dee7fe}
+html[data-theme=dark] :is(.tab.current,.source,.conflict) {background:#181e2a}
+html[data-theme=dark] .gutter {background:#161c27;border-color:var(--line);color:#9cacc4}
+html[data-theme=dark] :is(.tab:not(.current):hover,button:not(:disabled):hover,.rail button[aria-pressed=true]) {background:#334566;color:#ecf2ff}
+html[data-theme=dark] .source:focus-visible {outline-color:#3d4e6d}
+html[data-theme=dark] .welcome {background:none}
+html[data-theme=dark] .conflict :is([data-resolve=disk],[data-resolve=mine]) {color:#ffb79e}
+html[data-theme=dark] ::selection {background:#37568b;color:white}
+html[data-theme=dark] .hero .new-text {border-color:#5d708e}
+html[data-theme=dark] .toolbar [aria-expanded=true] {color:#693b00}
+html[data-theme=dark] .toolbar [data-testid=show-recovery]:not([aria-expanded=true]) {color:#ffcc83}
+@media(max-width:810px){.toolbar.actions button{padding-inline:5px}.brand{font-size:14px}.local-find{flex-wrap:wrap}}
+

@@ -9,6 +9,8 @@ import { saveSource } from '../../../packages/documents/src/save'
 import { RecoveryStore } from '../../../packages/documents/src/recovery'
 import { events, kinds, type FileKind } from '../shared'
 import { Desk, filters } from './desk'
+import {remember,loadSession,validView} from './session'
+const stateFile=()=>join(app.getPath('userData'),'state','session.json')
 
 const home = 'xb://desktop/index.html'
 const mac = process.platform === 'darwin'
@@ -20,9 +22,10 @@ let quitRequested = false
 let closing = false
 app.setName('X-Builder')
 let recovery: RecoveryStore | undefined
-const desk = new Desk(refresh,{
+const desk:Desk = new Desk(refresh,{
   get store() { return recovery ??= new RecoveryStore(join(app.getPath('userData'),'recovery')) },
   save:saveSource,
+  remember:session=>remember(stateFile(),session).catch(()=>desk.notify('保存窗口会话失败。')),
   async pick(name,copy) {
     if(!win) return null
     const result=await dialog.showSaveDialog(win,{
@@ -82,6 +85,7 @@ async function choose(kind: FileKind = 'any') {
 }
 
 function menus() {
+  const command=(name:string)=>()=>win?.webContents.send(events.command,name)
   const items: MenuItemConstructorOptions[] = []
   if (mac) items.push({ role: 'appMenu' })
   items.push(
@@ -97,6 +101,7 @@ function menus() {
       { label:'导出文本副本…', id:'file.export', click:()=>void desk.save(true,true) },
       { type:'separator' },
       { label: '关闭标签页', id: 'file.close', accelerator: 'CmdOrCtrl+W', click: () => desk.close() },
+      { label:'重新打开关闭的标签页',id:'file.reopen',accelerator:'CmdOrCtrl+Shift+T',click:()=>void desk.reopen() },
       { type: 'separator' },
       mac ? { role: 'close', label: '关闭窗口', accelerator: 'CmdOrCtrl+Shift+W' }
         : { role: 'quit', label: '退出', accelerator: 'Ctrl+Q' },
@@ -106,8 +111,17 @@ function menus() {
       { id:'edit.redo', label:'重做', accelerator:'CmdOrCtrl+Shift+Z', click:()=>win?.webContents.send(events.history,true) },
       { type:'separator' }, {role:'cut',label:'剪切'},
       { role: 'copy', label: '复制' }, { role:'paste',label:'粘贴' }, { role: 'selectAll', label: '全选' },
+      {type:'separator'},
+      {label:'在文档中查找',id:'edit.find',accelerator:'CmdOrCtrl+F',click:command('find')},
+      {label:'替换',id:'edit.replace',accelerator:mac?'Cmd+Alt+F':'Ctrl+H',click:command('replace')},
     ] },
     { label: '视图', submenu: [
+      {label:'文件树',id:'view.tree',accelerator:'CmdOrCtrl+B',click:command('tree')},
+      {label:'搜索打开的文档',id:'view.search',accelerator:'CmdOrCtrl+Shift+F',click:command('search')},
+      {label:'快速打开',id:'view.quick',accelerator:'CmdOrCtrl+P',click:command('quick')},
+      {label:'命令面板',id:'view.commands',accelerator:'CmdOrCtrl+Shift+P',click:command('commands')},
+      {label:'切换明暗主题',id:'view.theme',click:command('theme')},
+      {type:'separator'},
       { role: 'zoomIn', label: '放大' }, { role: 'zoomOut', label: '缩小' },
       { role: 'resetZoom', label: '实际大小' }, { type: 'separator' },
       { role: 'togglefullscreen', label: '切换全屏' },
@@ -127,6 +141,20 @@ function bindBridge() {
   }
   on(events.ready, () => { listening = true; editSequence=0; refresh() })
   on(events.fresh,()=>desk.newText())
+  on(events.reopen,()=>void desk.reopen())
+  on(events.reorder,value=>{
+    const v=value as {from:string,to:string}
+    if(v && typeof v.from==='string' && typeof v.to==='string')desk.reorder(v.from,v.to)
+  })
+  on(events.view,value=>{
+    const v=value as {id:string,view:unknown}
+    if(v && typeof v.id==='string' && validView(v.view))desk.view(v.id,v.view)
+  })
+  ipcMain.handle(events.find,(event,query:unknown)=>{
+    if(!win||event.sender!==win.webContents||event.senderFrame!==win.webContents.mainFrame||
+      event.senderFrame.url!==home||typeof query!=='string')return []
+    return desk.find(query)
+  })
   on(events.save,as=>{if(typeof as==='boolean') void desk.save(as)})
   on(events.exportCopy,()=>void desk.save(true,true))
   on(events.edit,payload=>{
@@ -147,6 +175,16 @@ function bindBridge() {
   on(events.open, kind => { if (kinds.includes(kind as FileKind)) void choose(kind as FileKind) })
   on(events.activate, id => { if (typeof id === 'string') desk.activate(id) })
   on(events.close, id => { if (typeof id === 'string') desk.close(id) })
+  on(events.tabMenu, id => {
+    if(!win || typeof id!=='string')return
+    const tabs=desk.state().tabs
+    if(!tabs.some(t=>t.id===id))return
+    Menu.buildFromTemplate([
+      {label:'关闭',click:()=>void desk.close(id)},
+      {label:'关闭其他标签页',enabled:tabs.length>1,click:()=>void desk.close(id,true)},
+      {label:'重新打开关闭的标签页',click:()=>void desk.reopen()},
+    ]).popup({window:win})
+  })
   on(events.dismiss, () => desk.notify())
   on(events.drop, paths => {
     if (Array.isArray(paths) && paths.every(p => typeof p === 'string' && isAbsolute(p))) receive(paths)
@@ -245,6 +283,10 @@ if (!app.requestSingleInstanceLock({ paths: startup })) {
   receive(startup)
   void app.whenReady().then(async () => {
     await desk.init()
+    if(!startup.length) {
+      try{await desk.restore(await loadSession(stateFile()))}
+      catch(err){desk.notify((err as Error).message)}
+    }
     setupSession()
     bindBridge()
     menus()

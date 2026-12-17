@@ -7,6 +7,8 @@ import {
 import type { DeskState, FileKind } from '../shared'
 import { Brand, Illustration } from './Artwork'
 import './style.css'
+import { Workbench, LocalFind, SideButtons, focusEditor, gotoHit } from './Workbench'
+import './shell.css'
 
 type Tab = DeskState['tabs'][number]
 const kinds = {
@@ -130,10 +132,17 @@ function Tabs({ tabs, activeId }: DeskState) {
         const selected = id === activeId
         const parent = path.split(/[\\/]/).at(-2)
         return (
-          <div key={id} role="presentation" className={selected ? 'tab current' : 'tab'}>
+          <div key={id} role="presentation" className={selected ? 'tab current' : 'tab'}
+            draggable
+            onContextMenu={event=>{event.preventDefault();window.desktop.tabMenu(id)}}
+            onDragStart={e=>{e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('application/x-xb-tab',id)}}
+            onDragOver={e=>{if(e.dataTransfer.types.includes('application/x-xb-tab'))e.preventDefault()}}
+            onDrop={e=>{
+              const from=e.dataTransfer.getData('application/x-xb-tab')
+              if(from){e.preventDefault();window.desktop.reorder(from,id)}
+            }}>
             <button role="tab" title={path || name} aria-selected={selected} aria-controls={'document-' + id}
               tabIndex={selected ? 0 : -1} onKeyDown={event => navigate(event, i)}
-              onMouseDown={event => event.preventDefault()}
               onClick={() => window.desktop.activate(id)}>
               <Icon className={kind} size={16} aria-hidden="true" />
               <span>{name}</span>
@@ -164,22 +173,183 @@ function sizeLabel(bytes: number) {
   return bytes < 1024 ** 2 ? (bytes / 1024).toFixed(1) + ' KiB' : (bytes / 1024 ** 2).toFixed(1) + ' MiB'
 }
 
+type Caret = [number, number, HTMLTextAreaElement['selectionDirection']]
+function caret(view: HTMLTextAreaElement): Caret {
+  return [view.selectionStart, view.selectionEnd, view.selectionDirection]
+}
+
+type Change = {
+  at: number
+  removed: string
+  inserted: string
+  before: Caret
+  after: Caret
+  kind: string
+}
+
+// Chromium's native undo queue spans all textareas in a window. Each tab
+// instead keeps its own edits, including both ends of the selection.
+class TextHistory {
+  private past: Change[] = []
+  private future: Change[] = []
+  private joinUntil = 0
+  private before: Caret = [0, 0, 'none']
+  private original = ''
+  composing = false
+
+  split() { this.joinUntil = 0 }
+
+  start(view: HTMLTextAreaElement) {
+    if (this.composing) return
+    this.original = view.value
+    this.before = caret(view)
+  }
+
+  record(view: HTMLTextAreaElement, kind: string) {
+    if (this.composing) return
+    const from = this.original
+    const to = view.value
+    if (from === to) return
+    const after = caret(view)
+    // Selection bounds disambiguate a run of identical characters.
+    let at = 0
+    const limit = Math.min(this.before[0], after[0])
+    while (at < limit && from[at] === to[at]) at++
+    let end = from.length, next = to.length
+    while (end > at && next > at && from[end - 1] === to[next - 1]) { end--; next-- }
+    const removed = from.slice(at, end)
+    const inserted = to.slice(at, next)
+    const last = this.past.at(-1)
+    const now = performance.now()
+    const join = now < this.joinUntil && last?.kind === kind
+    if (join && kind === 'insertText' && !removed && last.at + last.inserted.length === at) {
+      last.inserted += inserted
+      last.after = after
+    } else if (join && kind === 'deleteContentBackward' && !inserted && end === last.at) {
+      last.removed = removed + last.removed
+      last.at = at
+      last.after = after
+    } else if (join && kind === 'deleteContentForward' && !inserted && last.at === at) {
+      last.removed += removed
+      last.after = after
+    } else {
+      this.past.push({ at, removed, inserted, before: this.before, after, kind })
+    }
+    this.future.length = 0
+    this.joinUntil = now + 750
+    // Count UTF-16 storage and evict whole operations, never part of a paste.
+    let bytes = 0
+    for (let i = this.past.length - 1; i >= 0; i--) {
+      const item = this.past[i]
+      bytes += (item.removed.length + item.inserted.length) * 2
+      if (bytes > 64 * 1024 * 1024 || this.past.length - i > 100) {
+        this.past.splice(0, i + 1)
+        break
+      }
+    }
+    this.start(view)
+  }
+
+  replay(view: HTMLTextAreaElement, redo: boolean) {
+    if (this.composing) return false
+    const change = (redo ? this.future : this.past).pop()
+    if (!change) return false
+    const { at, removed, inserted, before, after } = change
+    const oldText = redo ? removed : inserted
+    const newText = redo ? inserted : removed
+    view.focus({ preventScroll: true })
+    view.value = view.value.slice(0, at) + newText + view.value.slice(at + oldText.length)
+    view.setSelectionRange(...(redo ? after : before))
+    if (redo) this.past.push(change)
+    else this.future.push(change)
+    this.split()
+    this.start(view)
+    return true
+  }
+}
+
 function Editor({ tab, text, busy }: { tab: Tab; text?: string; busy: boolean }) {
   const active = text !== undefined
   const count = useMemo(() => countLines(text ?? ''), [text])
   const source = useRef<HTMLTextAreaElement>(null)
   const gutter = useRef<HTMLPreElement>(null)
+  const history = useMemo(() => new TextHistory(), [tab.generation])
+  const first = useRef(true)
 
   // Keep each editing host mounted. Only a different snapshot (e.g. a disk
   // reload) should replace its value, never the echo of a local keystroke.
   useLayoutEffect(() => {
     const view = source.current!
     if (text === undefined || view.value === text) return
-    const { selectionStart, selectionEnd, selectionDirection, scrollTop, scrollLeft } = view
+    const { scrollTop, scrollLeft } = view
+    const selection = caret(view)
     view.value = text
-    view.setSelectionRange(selectionStart, selectionEnd, selectionDirection)
+    view.setSelectionRange(...selection)
     view.scrollTo(scrollLeft, scrollTop)
-  }, [text])
+    history.start(view)
+    // A React commit for "a" may finish after the user typed "ab". During
+    // an active generation the DOM owns the buffer. Reloads bump generation.
+  }, [active, history])
+
+  useLayoutEffect(()=>{
+    if(!active)return
+    const el=source.current!
+    if(first.current && tab.initialView){
+      const pos=tab.initialView
+      el.setSelectionRange(pos.start,pos.end)
+      el.scrollTo(pos.left,pos.top)
+    }
+    first.current=false
+    const update=()=>window.desktop.view(tab.id,{
+      start:el.selectionStart,end:el.selectionEnd,top:el.scrollTop,left:el.scrollLeft,
+    })
+    el.addEventListener('select',update)
+    el.addEventListener('selectionchange',update)
+    el.addEventListener('scroll',update)
+    el.addEventListener('blur',update)
+    return ()=>{
+      el.removeEventListener('select',update)
+      el.removeEventListener('selectionchange',update)
+      el.removeEventListener('scroll',update)
+      el.removeEventListener('blur',update)
+    }
+  },[active,tab.id])
+
+  useLayoutEffect(() => history.split(), [history, active, busy, tab.savedRevision])
+
+  useLayoutEffect(() => {
+    if (!active) return
+    const view = source.current!
+    function apply(redo: boolean) {
+      if (document.querySelector('dialog[open]') || document.activeElement?.tagName==='INPUT' || !history.replay(view, redo)) return
+      window.desktop.edit(tab.id, view.value, tab.generation)
+    }
+    function menu(event: Event) { apply((event as CustomEvent<boolean>).detail) }
+    function beforeInput(event: InputEvent) {
+      if(event.target!==view)return
+      if (event.inputType === 'historyUndo' || event.inputType === 'historyRedo') {
+        event.preventDefault()
+        apply(event.inputType === 'historyRedo')
+      } else if (event.target === view) history.start(view)
+    }
+    function shortcut(event: globalThis.KeyboardEvent) {
+      if(event.target!==view)return
+      if (event.altKey || event.isComposing || !(event.ctrlKey || event.metaKey)) return
+      const key = event.key.toLowerCase()
+      if (key === 's') history.split()
+      if (key !== 'z' && key !== 'y') return
+      event.preventDefault()
+      apply(key === 'y' || event.shiftKey)
+    }
+    window.addEventListener('xb-history', menu)
+    window.addEventListener('beforeinput', beforeInput)
+    window.addEventListener('keydown', shortcut)
+    return () => {
+      window.removeEventListener('xb-history', menu)
+      window.removeEventListener('beforeinput', beforeInput)
+      window.removeEventListener('keydown', shortcut)
+    }
+  }, [active, history, tab.id, tab.generation])
 
   useLayoutEffect(() => {
     if (active && !document.activeElement?.closest('.tab-list')) source.current?.focus({ preventScroll: true })
@@ -214,7 +384,20 @@ function Editor({ tab, text, busy }: { tab: Tab; text?: string; busy: boolean })
         <div className="gutter" aria-hidden="true"><pre ref={gutter} /></div>
         <textarea ref={source} data-testid={active ? 'content' : undefined} aria-label={tab.name}
           spellCheck={false} wrap="off" autoCorrect="off" autoCapitalize="off" className="source"
-          onChange={event => window.desktop.edit(tab.id, event.currentTarget.value, tab.generation)} />
+          onBlur={() => history.split()}
+          onCompositionStart={event => {
+            history.start(event.currentTarget)
+            history.composing = true
+          }}
+          onCompositionEnd={event => {
+            history.composing = false
+            history.record(event.currentTarget, 'composition')
+          }}
+          onChange={event => {
+            const view = event.currentTarget
+            window.desktop.edit(tab.id, view.value, tab.generation)
+            history.record(view, (event.nativeEvent as InputEvent).inputType)
+          }} />
       </main>
       {active && <footer>
         <span className={tab.dirty ? 'unsaved' : ''} role="status">
@@ -273,6 +456,14 @@ function App() {
   const [state, setState] = useState<DeskState | null>(null)
   const [dropping, setDropping] = useState(false)
   const [showDrafts, setShowDrafts] = useState(false)
+  const [panel,setPanel]=useState<'tree'|'search'|null>(null)
+  const [palette,setPalette]=useState<'quick'|'commands'|null>(null)
+  const [search,setSearch]=useState<'find'|'replace'|null>(null)
+  const [dark,setDark]=useState(()=>localStorage.getItem('xb.theme')==='dark')
+  useLayoutEffect(()=>{
+    document.documentElement.dataset.theme=dark?'dark':'light'
+    localStorage.setItem('xb.theme',dark?'dark':'light')
+  },[dark])
   useEffect(() => window.desktop.subscribe(setState), [])
   useEffect(() => {
     function enter(e: DragEvent) {
@@ -295,6 +486,51 @@ function App() {
   }, [])
 
   const active = state?.tabs.find(tab => tab.id === state.activeId)
+  function command(id:string) {
+    if(state?.conflict)return
+    setPalette(null)
+    const d=window.desktop
+    switch(id){
+      case 'theme':setDark(v=>!v);break
+      case 'new':d.newText();break
+      case 'open':d.open('any');break
+      case 'save':d.save(false);break
+      case 'saveAs':d.save(true);break
+      case 'export':d.exportCopy();break
+      case 'close':if(active)d.close(active.id);break
+      case 'reopen':d.reopen();break
+      case 'tree':setPanel(v=>v==='tree'?null:'tree');break
+      case 'search':setPanel(v=>v==='search'?null:'search');break
+      case 'quick':case 'commands':setPalette(id);break
+      case 'hide-panel':setPanel(null);break
+      case 'find':case 'replace':
+        setSearch(id)
+        requestAnimationFrame(()=>document.querySelector<HTMLInputElement>('.local-find input')?.select())
+        break
+    }
+  }
+  useEffect(()=>{
+    const invoke=(event:Event)=>command((event as CustomEvent<string>).detail)
+    const hit=(event:Event)=>gotoHit((event as CustomEvent).detail)
+    function shortcut(e:globalThis.KeyboardEvent) {
+      if(e.isComposing || !state || state.conflict || palette || !active || !(e.ctrlKey||e.metaKey))return
+      const k=e.key.toLowerCase()
+      if(k==='tab' || /^[1-9]$/.test(k)){
+        const n=state.tabs.length
+        const i=k==='tab'?(state.tabs.indexOf(active)+n+(e.shiftKey?-1:1))%n:Number(k)-1
+        if(state.tabs[i])window.desktop.activate(state.tabs[i].id)
+        e.preventDefault()
+      }
+    }
+    window.addEventListener('xb-command',invoke)
+    window.addEventListener('xb-locate',hit)
+    window.addEventListener('keydown',shortcut)
+    return ()=>{
+      window.removeEventListener('xb-command',invoke)
+      window.removeEventListener('xb-locate',hit)
+      window.removeEventListener('keydown',shortcut)
+    }
+  })
   useEffect(() => {
     if (state?.activeId === null) document.querySelector<HTMLButtonElement>('[data-open="any"]')?.focus()
     setShowDrafts(false)
@@ -303,8 +539,9 @@ function App() {
   if (!state) return null
   return (
     <div className="desk" onKeyDown={e => {
-      if (state.conflict || e.key !== 'Escape') return
+      if (state.conflict || e.key !== 'Escape' || e.nativeEvent.isComposing || palette) return
       if (state.error) window.desktop.dismiss()
+      else if(search){setSearch(null);focusEditor()}
       else setShowDrafts(false)
     }}>
       <header>
@@ -349,13 +586,21 @@ function App() {
       {active ? (
         <>
           {showDrafts && <RecoveryList drafts={state.recoveries} onRestore={() => setShowDrafts(false)} />}
+          <div className="workspace-body">
+          <SideButtons panel={panel} command={command} dark={dark}/>
+          <Workbench {...{panel,palette,command,state}} dismiss={()=>setPalette(null)}/>
+          <div className="work-area">
           <Tabs {...state} />
+          {search && <LocalFind replace={search==='replace'} close={()=>{setSearch(null);focusEditor()}}/>}
           {state.tabs.map(tab => (
             <Editor key={tab.id} tab={tab} text={tab.id === active.id ? state.text : undefined} busy={state.busy} />
           ))}
+          </div>
+          </div>
           {state.conflict && <Conflict name={active.name} state={state} />}
         </>
-      ) : <Welcome drafts={state.recoveries} />}
+      ) : <><Welcome drafts={state.recoveries} />
+        {palette && <Workbench {...{palette,command,state}} panel={null} dismiss={()=>setPalette(null)}/>}</>}
       {dropping && <div className="drop"><FileUp size={22} />释放以打开文件</div>}
     </div>
   )

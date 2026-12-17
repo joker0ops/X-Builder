@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto'
 import { basename, extname } from 'node:path'
 import { readSource, type SourceFile } from '../../../packages/documents/src/open'
-import type { DeskState, FileKind } from '../shared'
+import type { DeskState, FileKind, View } from '../shared'
+import { findInDocuments } from '../../../packages/documents/src/find'
+import type { Session } from './session'
 
 export const filters: Record<FileKind, { name: string, extensions: string[] }> = {
   diagram: { name: '图形', extensions: ['xdiagram'] },
@@ -23,6 +25,7 @@ import type { Recovery, RecoveryStore } from '../../../packages/documents/src/re
 
 export interface DeskHost {
   store: RecoveryStore
+  remember?: (session:Session)=>Promise<void>
   save: typeof saveSource
   pick: (name:string, copy:boolean) => Promise<string|null>
   confirm: (message:string, detail:string) => Promise<boolean>
@@ -38,6 +41,8 @@ type Entry = {
   savedRevision?:number
   generation?:number
   previousBase?:SourceFile
+  initialView?:View
+  view?:View
   conflict?: { disk: SourceFile|null }
   dismissed?:string
   timer?:NodeJS.Timeout
@@ -62,6 +67,7 @@ export class Desk {
   private writing=false
   private number=0
   private disposed=false
+  private closed:Session['files']=[]
 
   constructor(private changed:(metadataOnly?:boolean)=>void, private host:DeskHost) {}
 
@@ -81,6 +87,7 @@ export class Desk {
         size:dirty(e)?Buffer.byteLength(e.text):e.base!.size,
         bom:e.base?.bom??false,eol:e.base?.eol??'LF',dirty:dirty(e),untitled:!e.base,
         revision:e.revision,savedRevision:e.savedRevision??0,generation:e.generation??0,
+        initialView:e.initialView,
       })),
       activeId:entry?.id??null,text:entry?.text??'',error:this.message,busy:this.writing,
       conflict:entry?.conflict ? {base:original(entry),disk:entry.conflict.disk?lf(entry.conflict.disk.text):null}:null,
@@ -95,6 +102,30 @@ export class Desk {
     return this.tail
   }
   notify(message:string|null=null) { this.message=message; this.changed() }
+  find(query:string) { return findInDocuments(this.entries,query) }
+  view(id:string,view:View) {
+    const e=this.entries.find(t=>t.id===id)
+    if(e)e.view=view
+  }
+  reorder(from:string,to:string){
+    const i=this.entries.findIndex(t=>t.id===from)
+    const j=this.entries.findIndex(t=>t.id===to)
+    if(i<0||j<0||i===j)return
+    const [e]=this.entries.splice(i,1)
+    this.entries.splice(j,0,e)
+    this.changed()
+  }
+  async restore(session:Session) {
+    if(this.entries.length||this.pending.length||!session.files.length)return
+    await this.open(session.files.map(f=>f.path),session.files)
+    this.active=this.entries.find(t=>t.base?.path===session.active)??this.active
+    this.changed()
+  }
+  async reopen(){
+    const item=this.closed.pop()
+    if(!item){this.notify('没有最近关闭的文档。');return}
+    await this.open([item.path],[item])
+  }
   activate(id:string) {
     const next=this.entries.find(e=>e.id===id)
     if (next) {this.active=next; this.notify(); void this.check(next)}
@@ -151,7 +182,7 @@ export class Desk {
       }
     })
   }
-  open(paths:readonly string[]) {
+  open(paths:readonly string[], restore:Session['files']=[]) {
     if(!paths.length) return this.tail
     return this.queue(async()=>{
       const errors:string[]=[]
@@ -162,7 +193,10 @@ export class Desk {
           if(other) {
             this.active=other
             this.update(other,file.path===other.base!.path ? file : await readSource(other.base!.path).catch(()=>null))
-          } else this.add({id:randomUUID(),name:file.name,base:file,text:lf(file.text),revision:0})
+          } else {
+            const view=restore.find(r=>r.path===file.path && r.hash===file.hash)?.view
+            this.add({id:randomUUID(),name:file.name,base:file,text:lf(file.text),revision:0,initialView:view,view})
+          }
         } catch(err) { errors.push(basename(path)+' · '+reason(err)) }
       }
       this.notify(errors.length>1 ? errors[0]+'（共 '+errors.length+' 项未打开）' : errors[0])
@@ -316,11 +350,24 @@ export class Desk {
     if(answer==='save') return (await this.persist(e)) && !dirty(e)
     return true
   }
-  close(id=this.active?.id) {
+  close(id=this.active?.id, others=false) {
     return this.queue(async()=>{
-      const e=this.entries.find(t=>t.id===id)
-      if(!e || !await this.canClose(e)) return
-      await this.release(e)
+      if(!this.entries.some(t=>t.id===id))return
+      const accepted=new Map<Entry,number>()
+      for(const e of this.entries.filter(t=>others?t.id!==id:t.id===id)){
+        if(!await this.canClose(e)) return
+        accepted.set(e,e.revision)
+      }
+      for(const [e,revision] of accepted) if(e.revision!==revision)return
+      for(const [e,revision] of accepted){
+        if(e.revision!==revision)continue
+        await this.release(e)
+        if(e.base && !this.entries.includes(e)){
+          this.closed.push({path:e.base.path,hash:e.base.hash,view:e.view})
+          if(this.closed.length>30)this.closed.shift()
+        }
+      }
+      if(!this.entries.length) await this.host.remember?.({files:[],active:null})
       this.notify()
     })
   }
@@ -339,6 +386,10 @@ export class Desk {
         accepted.set(e,e.revision)
       }
       if(this.entries.some(e=>accepted.get(e)!==e.revision))return
+      await this.host.remember?.({
+        active:this.active?.base?.path??null,
+        files:this.entries.flatMap(e=>e.base?[{path:e.base.path,hash:e.base.hash,view:e.view}]:[]),
+      })
       for(const e of accepted.keys()) if(accepted.get(e)===e.revision) await this.release(e)
       this.notify()
     })

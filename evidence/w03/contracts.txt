@@ -1,0 +1,34 @@
+✔ TC-U03 closing other tabs is cancellable and keeps the requested tab (19.5001ms)
+✔ TC-F03 reread and re-open cannot override local edits, stale decisions cannot overwrite disk (14.5463ms)
+✔ TC-F04 typing during a save stays dirty, failure and canceled close retain content (21.4067ms)
+✔ TC-F03 stale renderer edit after external reload requires a new decision (5.8312ms)
+✔ TC-F04 repeated saves share one disk replacement and keep the same saved bytes (12.598ms)
+✔ TC-F05 crash snapshot covers two entries and survives an external rewrite (21.2993ms)
+✔ TC-F01 export is independent and saving as another open file is refused (13.4452ms)
+✔ TC-U03 / literal search preserves original UTF-16 selections across open buffers (1.8299ms)
+✔ TC-U03 / empty input, spaces and regular expression syntax are literal (0.3468ms)
+✔ TC-U03 / mixed line endings count once and multiline matches use their first line (0.3733ms)
+✔ TC-U03 / bound previews to one line without splitting emoji or returning long matches in full (0.9159ms)
+✔ TC-U03 / stop at 200 hits in tab and text order across all documents (1.0646ms)
+✔ TC-C02 / missing, unreadable format, directory and oversize fail without writes (20.8103ms)
+✔ TC-C02 / development, packaged and second-instance paths use the sender cwd (0.6882ms)
+✔ TC-C02 / switches, switch parameters and URLs never become launch targets (0.213ms)
+✔ TC-C02 / same names differ, hard links and directory aliases share identity (10.2474ms)
+✔ TC-C02 / BOM, byte count, SHA-256, whitespace and line endings stay intact (15.9728ms)
+✔ TC-C02 / exactly 8 MiB remains readable (43.7633ms)
+✔ TC-F05 preserve damaged drafts and reject unsafe IDs, serialize writes (27.71ms)
+✔ TC-F03 same size and mtime replacement rejected, including after staging (20.7643ms)
+✔ TC-F01 new files and copies never clobber an existing destination (10.2744ms)
+✔ TC-F02 BOM and mixed newlines survive local edits, insertion and exact no-op (21.6886ms)
+✔ TC-F04 readonly, linked and oversized files refuse unsafe writes (15.1583ms)
+✔ TC-F04 injected failure at written leaves only full bytes (4.6209ms)
+✔ TC-F04 injected failure at beforeReplace leaves only full bytes (11.6765ms)
+✔ TC-F04 injected failure at replaced leaves only full bytes (7.8262ms)
+ℹ tests 26
+ℹ suites 0
+ℹ pass 26
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 275.621

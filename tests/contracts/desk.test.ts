@@ -23,6 +23,24 @@ async function setup(t:TestContext, override:Partial<DeskHost> = {}) {
   return {desk,dir,store,host}
 }
 
+test('TC-U03 closing other tabs is cancellable and keeps the requested tab',async t=>{
+  const {desk,dir,host}=await setup(t)
+  const paths=['one','two','three'].map(name=>join(dir,name+'.txt'))
+  for(const path of paths)await writeFile(path,'base')
+  await desk.open(paths)
+  const {tabs}=desk.state()
+  desk.edit(tabs[2].id,'draft')
+  await desk.close(tabs[1].id,true)
+  assert.deepEqual(desk.state().tabs.map(t=>t.path),paths)
+  host.onClose=async()=>'discard'
+  await desk.close(tabs[1].id,true)
+  assert.deepEqual(desk.state().tabs.map(t=>t.path),[paths[1]])
+  assert.equal(desk.state().activeId,tabs[1].id)
+  await desk.reopen()
+  assert.equal(desk.state().text,'base')
+  assert.equal(desk.state().tabs[1].path,paths[2])
+})
+
 test('TC-F03 reread and re-open cannot override local edits, stale decisions cannot overwrite disk',async t=>{
   const {desk,dir}=await setup(t)
   const name=join(dir,'报告.md')
