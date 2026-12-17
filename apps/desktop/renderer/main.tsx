@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
-  Braces, ChevronRight, CircleAlert, FileText, FileUp, FolderOpen, LockKeyhole,
-  Network, NotebookText, Table2, X,
+  Braces, ChevronRight, CircleAlert, FileDown, FilePlus2, FileText, FileUp, FolderOpen,
+  History, HardDrive, Network, NotebookText, Save, SaveAll, Table2, TriangleAlert, X,
 } from 'lucide-react'
 import type { DeskState, FileKind } from '../shared'
 import { Brand, Illustration } from './Artwork'
@@ -27,19 +27,54 @@ function OpenFile() {
   )
 }
 
-function Welcome() {
+function NewText() {
+  return (
+    <button className="new-text" data-testid="new-text" title={'新建普通文本 (' + shortcuts + 'N)'}
+      onClick={() => window.desktop.newText()}>
+      <FilePlus2 size={17} aria-hidden="true" />新建文本
+    </button>
+  )
+}
+
+type Recoveries = DeskState['recoveries']
+function RecoveryList({ drafts, onRestore }: { drafts: Recoveries; onRestore?: () => void }) {
+  if (!drafts.length) return null
+  return (
+    <section className="recovery" aria-labelledby="recovery-title">
+      <h2 id="recovery-title"><History size={16} aria-hidden="true" />待恢复的文档（{drafts.length}）</h2>
+      {drafts.map(({ id, name, path, updated }) => (
+        <div className="draft" key={id}>
+          <FileText size={17} aria-hidden="true" />
+          <div>
+            <strong>{name}</strong>
+            <small title={path ?? undefined}>{path ?? '未命名文档'}</small>
+          </div>
+          <time>{new Date(updated).toLocaleString('zh-CN')}</time>
+          <button data-recover="restore" onClick={() => {
+            window.desktop.recover(id, 'restore')
+            onRestore?.()
+          }}>恢复</button>
+          <button data-recover="discard" onClick={() => window.desktop.recover(id, 'discard')}>放弃</button>
+        </div>
+      ))}
+    </section>
+  )
+}
+
+function Welcome({ drafts }: { drafts: Recoveries }) {
   const entries: FileKind[] = ['diagram', 'markdown', 'json', 'table']
   return (
     <main className="welcome">
       <section>
         <div className="hero">
           <div>
-            <h1>打开本地文档</h1>
-            <p>选择文件，或直接拖入窗口查看原文。</p>
-            <OpenFile />
+            <h1>编辑本地文档</h1>
+            <p>新建文本，或将文件拖入窗口编辑原文。</p>
+            <div className="actions"><OpenFile /><NewText /></div>
           </div>
           <Illustration />
         </div>
+        <RecoveryList drafts={drafts} />
         <h2 id="type-label">按类型打开</h2>
         <div className="choices" aria-labelledby="type-label" role="group">
           {entries.map(kind => {
@@ -90,18 +125,20 @@ function Tabs({ tabs, activeId }: DeskState) {
   return (
     <div ref={bar} className="tab-list" role="tablist" aria-label="已打开文档"
       onWheel={event => { if (!event.deltaX && !event.ctrlKey) event.currentTarget.scrollLeft += event.deltaY }}>
-      {tabs.map(({ id, kind, name, path }, i) => {
+      {tabs.map(({ id, kind, name, path, dirty }, i) => {
         const { Icon } = kinds[kind]
         const selected = id === activeId
         const parent = path.split(/[\\/]/).at(-2)
         return (
           <div key={id} role="presentation" className={selected ? 'tab current' : 'tab'}>
-            <button role="tab" title={path} aria-selected={selected} aria-controls="document"
+            <button role="tab" title={path || name} aria-selected={selected} aria-controls={'document-' + id}
               tabIndex={selected ? 0 : -1} onKeyDown={event => navigate(event, i)}
+              onMouseDown={event => event.preventDefault()}
               onClick={() => window.desktop.activate(id)}>
               <Icon className={kind} size={16} aria-hidden="true" />
               <span>{name}</span>
               {duplicates.has(name) && parent && <small>{parent}</small>}
+              {dirty && <span className="dirty" role="img" aria-label="未保存" title="未保存" />}
             </button>
             <button className="close" title={'关闭 (' + shortcuts + 'W)'} aria-label={'关闭 ' + name}
               tabIndex={selected ? 0 : -1} onClick={() => window.desktop.close(id)}>
@@ -127,18 +164,31 @@ function sizeLabel(bytes: number) {
   return bytes < 1024 ** 2 ? (bytes / 1024).toFixed(1) + ' KiB' : (bytes / 1024 ** 2).toFixed(1) + ' MiB'
 }
 
-type Scroll = { left: number, top: number }
-function Reader({ tab, text, positions }: { tab: Tab; text: string; positions: Map<string, Scroll> }) {
-  const count = useMemo(() => countLines(text), [text])
-  const source = useRef<HTMLPreElement>(null)
+function Editor({ tab, text, busy }: { tab: Tab; text?: string; busy: boolean }) {
+  const active = text !== undefined
+  const count = useMemo(() => countLines(text ?? ''), [text])
+  const source = useRef<HTMLTextAreaElement>(null)
   const gutter = useRef<HTMLPreElement>(null)
 
+  // Keep each editing host mounted. Only a different snapshot (e.g. a disk
+  // reload) should replace its value, never the echo of a local keystroke.
   useLayoutEffect(() => {
     const view = source.current!
+    if (text === undefined || view.value === text) return
+    const { selectionStart, selectionEnd, selectionDirection, scrollTop, scrollLeft } = view
+    view.value = text
+    view.setSelectionRange(selectionStart, selectionEnd, selectionDirection)
+    view.scrollTo(scrollLeft, scrollTop)
+  }, [text])
+
+  useLayoutEffect(() => {
+    if (active && !document.activeElement?.closest('.tab-list')) source.current?.focus({ preventScroll: true })
+  }, [active])
+
+  useLayoutEffect(() => {
+    if (!active) return
+    const view = source.current!
     const numbers = gutter.current!
-    const saved = positions.get(tab.id)
-    view.scrollTo(saved?.left ?? 0, saved?.top ?? 0)
-    if (!document.activeElement?.closest('.tab-list')) view.focus({ preventScroll: true })
 
     // A text file can have millions of short lines. Render only the visible gutter.
     const lineHeight = parseFloat(getComputedStyle(view).lineHeight)
@@ -153,35 +203,76 @@ function Reader({ tab, text, positions }: { tab: Tab; text: string; positions: M
     observer.observe(view)
     sync()
     return () => {
-      positions.set(tab.id, { top: view.scrollTop, left: view.scrollLeft })
       view.removeEventListener('scroll', sync)
       observer.disconnect()
     }
-  }, [tab.id, count, positions])
+  }, [active, count])
 
   return (
     <>
-      <main role="tabpanel" className="reader" id="document" aria-label={tab.name}>
+      <main role="tabpanel" className="editor" id={'document-' + tab.id} aria-label={tab.name} hidden={!active}>
         <div className="gutter" aria-hidden="true"><pre ref={gutter} /></div>
-        <pre data-testid="content" ref={source} tabIndex={0} role="textbox" aria-readonly="true"
-          aria-multiline="true" aria-label={tab.name} className="source">{text}</pre>
-        {!text && <span className="empty">文件内容为空</span>}
+        <textarea ref={source} data-testid={active ? 'content' : undefined} aria-label={tab.name}
+          spellCheck={false} wrap="off" autoCorrect="off" autoCapitalize="off" className="source"
+          onChange={event => window.desktop.edit(tab.id, event.currentTarget.value, tab.generation)} />
       </main>
-      <footer>
+      {active && <footer>
+        <span className={tab.dirty ? 'unsaved' : ''} role="status">
+          {busy ? '正在保存…' : tab.dirty ? '未保存' : '已保存'}
+        </span>
         <span>{kinds[tab.kind].label}</span>
         <span>{count.toLocaleString('zh-CN')} 行</span>
         <span title={tab.size + ' B'}>{sizeLabel(tab.size)}</span>
         <span className="encoding">{tab.bom ? 'UTF-8 BOM' : 'UTF-8'}</span>
         {tab.eol !== 'none' && <span>{tab.eol === 'mixed' ? '混合换行' : tab.eol}</span>}
-      </footer>
+      </footer>}
     </>
+  )
+}
+
+function Conflict({ name, state }: { name: string; state: DeskState }) {
+  const modal = useRef<HTMLDialogElement>(null)
+  const { base, disk } = state.conflict!
+  const missing = disk === null
+  useLayoutEffect(() => {
+    const dialog = modal.current!
+    dialog.showModal()
+    return () => dialog.close()
+  }, [])
+  return (
+    <dialog className="conflict" ref={modal} aria-labelledby="conflict-title" onCancel={event => {
+      event.preventDefault()
+      if (!state.busy) window.desktop.resolve('dismiss')
+    }}>
+      <h2 id="conflict-title">
+        <TriangleAlert size={20} aria-hidden="true" />
+        {missing ? '无法读取磁盘文件' : '磁盘文件已更改'}
+      </h2>
+      <strong>{name}</strong>
+      <p>{missing ? '文件可能已移动或删除。你可以将本地内容另存为新文件。'
+        : '请先对照三个版本。另存为会保留磁盘原件，取消后可以继续编辑。'}</p>
+      <div className="versions">
+        <section><h3>原始版本</h3><pre tabIndex={0}>{base || '（空文件）'}</pre></section>
+        <section><h3>本地编辑</h3><pre tabIndex={0}>{state.text || '（空文件）'}</pre></section>
+        <section><h3>当前磁盘</h3><pre tabIndex={0}>{missing ? '无法读取' : disk || '（空文件）'}</pre></section>
+      </div>
+      {state.error && <p role="alert">{state.error}</p>}
+      <div className="actions">
+        <button data-resolve="dismiss" disabled={state.busy} onClick={() => window.desktop.resolve('dismiss')}>取消</button>
+        <button data-resolve="disk" disabled={missing || state.busy}
+          onClick={() => window.desktop.resolve('disk')}>放弃本地修改，载入磁盘</button>
+        <button data-resolve="mine" disabled={missing || state.busy}
+          onClick={() => window.desktop.resolve('mine')}>用本地内容覆盖磁盘</button>
+        <button data-resolve="copy" disabled={state.busy} onClick={() => window.desktop.resolve('copy')}>另存为…</button>
+      </div>
+    </dialog>
   )
 }
 
 function App() {
   const [state, setState] = useState<DeskState | null>(null)
   const [dropping, setDropping] = useState(false)
-  const positions = useRef(new Map<string, Scroll>())
+  const [showDrafts, setShowDrafts] = useState(false)
   useEffect(() => window.desktop.subscribe(setState), [])
   useEffect(() => {
     function enter(e: DragEvent) {
@@ -205,24 +296,48 @@ function App() {
 
   const active = state?.tabs.find(tab => tab.id === state.activeId)
   useEffect(() => {
-    const live = new Set(state?.tabs.map(tab => tab.id))
-    for (const id of positions.current.keys()) if (!live.has(id)) positions.current.delete(id)
-    document.title = active ? active.name + ' · X-Builder' : 'X-Builder'
-    if (state && !active) document.querySelector<HTMLButtonElement>('[data-open="any"]')?.focus()
-  }, [state, active])
+    if (state?.activeId === null) document.querySelector<HTMLButtonElement>('[data-open="any"]')?.focus()
+    setShowDrafts(false)
+  }, [state?.activeId])
 
   if (!state) return null
   return (
     <div className="desk" onKeyDown={e => {
-      if (state.error && e.key === 'Escape') window.desktop.dismiss()
+      if (state.conflict || e.key !== 'Escape') return
+      if (state.error) window.desktop.dismiss()
+      else setShowDrafts(false)
     }}>
       <header>
         <Brand />
-        {active && <span className="path" title={active.path}>{active.path}</span>}
-        <span className="mode"><LockKeyhole size={13} aria-hidden="true" />本地只读</span>
-        {active && <OpenFile />}
+        {active ? (
+          <>
+            <span className="path" title={active.path}>{active.path || active.name}</span>
+            <div className="toolbar actions" role="group" aria-label="文件操作">
+              {state.recoveries.length > 0 && (
+                <button data-testid="show-recovery" aria-expanded={showDrafts}
+                  onClick={() => setShowDrafts(open => !open)}>
+                  <History size={16} aria-hidden="true" />恢复稿 ({state.recoveries.length})
+                </button>
+              )}
+              <NewText />
+              <OpenFile />
+              <button data-testid="save" title={'保存 (' + shortcuts + 'S)'} disabled={state.busy}
+                onClick={() => window.desktop.save(false)}>
+                <Save size={16} aria-hidden="true" />保存
+              </button>
+              <button data-testid="save-as" title={'另存为 (' + shortcuts + 'Shift+S)'} disabled={state.busy}
+                onClick={() => window.desktop.save(true)}>
+                <SaveAll size={16} aria-hidden="true" />另存为
+              </button>
+              <button data-testid="export-copy" title="导出文本副本，继续编辑当前文档" disabled={state.busy}
+                onClick={() => window.desktop.exportCopy()}>
+                <FileDown size={16} aria-hidden="true" />导出副本
+              </button>
+            </div>
+          </>
+        ) : <span className="mode"><HardDrive size={15} aria-hidden="true" />本地文件</span>}
       </header>
-      {state.error && (
+      {state.error && !state.conflict && (
         <div className="error" role="alert">
           <CircleAlert size={17} aria-hidden="true" />
           <span>{state.error}</span>
@@ -233,10 +348,14 @@ function App() {
       )}
       {active ? (
         <>
+          {showDrafts && <RecoveryList drafts={state.recoveries} onRestore={() => setShowDrafts(false)} />}
           <Tabs {...state} />
-          <Reader key={active.id} tab={active} text={state.text} positions={positions.current} />
+          {state.tabs.map(tab => (
+            <Editor key={tab.id} tab={tab} text={tab.id === active.id ? state.text : undefined} busy={state.busy} />
+          ))}
+          {state.conflict && <Conflict name={active.name} state={state} />}
         </>
-      ) : <Welcome />}
+      ) : <Welcome drafts={state.recoveries} />}
       {dropping && <div className="drop"><FileUp size={22} />释放以打开文件</div>}
     </div>
   )

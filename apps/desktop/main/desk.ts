@@ -16,75 +16,335 @@ function kindOf(name: string): FileKind {
   return (Object.keys(filters) as FileKind[]).find(kind => filters[kind].extensions.includes(ext)) ?? 'any'
 }
 
-// W01 owns read-only snapshots. A renderer receives only the active text and
-// tab metadata. It never supplies a path to activate or close an open file.
-type Entry = { id: string, source: SourceFile }
-export class Desk {
-  private entries: Entry[] = []
-  private active: Entry | undefined
-  private message: string | null = null
-  private tail: Promise<void> = Promise.resolve()
+import { lstat } from 'node:fs/promises'
+import { watch, type FSWatcher } from 'node:fs'
+import { SaveConflict, type saveSource } from '../../../packages/documents/src/save'
+import type { Recovery, RecoveryStore } from '../../../packages/documents/src/recovery'
 
-  constructor(private changed: () => void,
-              private read: (filePath: string) => Promise<SourceFile> = readSource) {}
+export interface DeskHost {
+  store: RecoveryStore
+  save: typeof saveSource
+  pick: (name:string, copy:boolean) => Promise<string|null>
+  confirm: (message:string, detail:string) => Promise<boolean>
+  onClose: (name:string) => Promise<'save'|'discard'|'cancel'>
+}
+
+type Entry = {
+  id:string
+  name:string
+  base:SourceFile|null
+  text:string
+  revision:number
+  savedRevision?:number
+  generation?:number
+  previousBase?:SourceFile
+  conflict?: { disk: SourceFile|null }
+  dismissed?:string
+  timer?:NodeJS.Timeout
+  firstChange?:number
+  watcher?:FSWatcher
+  debounce?:NodeJS.Timeout
+}
+
+const lf = (s:string) => s.replace(/\r\n?/g,'\n')
+const original = (e:Entry) => lf(e.base?.text ?? '')
+const dirty = (e:Entry) => !e.base || original(e) !== e.text
+const reason = (err:unknown) => err instanceof Error ? err.message : '操作未完成，请重试。'
+const same = (a:SourceFile,b:SourceFile) => a.key === b.key && a.hash === b.hash
+const stamp = (disk:SourceFile|null) => disk ? disk.key + ':' + disk.hash : 'missing'
+
+export class Desk {
+  private entries:Entry[]=[]
+  private active?: Entry
+  private message:string|null=null
+  private pending:Recovery[]=[]
+  private tail:Promise<void>=Promise.resolve()
+  private writing=false
+  private number=0
+  private disposed=false
+
+  constructor(private changed:(metadataOnly?:boolean)=>void, private host:DeskHost) {}
+
+  async init() {
+    try {
+      this.pending=await this.host.store.list()
+      if (this.host.store.damaged) this.notify('有恢复文件损坏，已保留原文件。其他草稿可以正常恢复。')
+      else this.changed()
+    } catch (err) { this.notify('恢复目录读取失败。'+reason(err)) }
+  }
 
   state(): DeskState {
+    const entry=this.active
     return {
-      tabs: this.entries.map(({ id, source }) => {
-        const { name, path, size, bom, eol } = source
-        return { id, name, path, size, bom, eol, kind: kindOf(name) }
-      }),
-      activeId: this.active?.id ?? null,
-      text: this.active?.source.text ?? '',
-      error: this.message,
+      tabs:this.entries.map(e=>({
+        id:e.id,name:e.name,path:e.base?.path??'',kind:kindOf(e.name),
+        size:dirty(e)?Buffer.byteLength(e.text):e.base!.size,
+        bom:e.base?.bom??false,eol:e.base?.eol??'LF',dirty:dirty(e),untitled:!e.base,
+        revision:e.revision,savedRevision:e.savedRevision??0,generation:e.generation??0,
+      })),
+      activeId:entry?.id??null,text:entry?.text??'',error:this.message,busy:this.writing,
+      conflict:entry?.conflict ? {base:original(entry),disk:entry.conflict.disk?lf(entry.conflict.disk.text):null}:null,
+      recoveries:this.pending.map(({id,name,base,updated})=>({id,name,path:base?.path??null,updated})),
     }
   }
 
-  // Preserve the order in which Finder, Explorer, the picker and drops arrive.
-  // A failed path must not prevent other files or future requests from opening.
-  open(paths: readonly string[]): Promise<void> {
-    if (!paths.length) return this.tail
-    const run = this.tail.then(async () => {
-      const failures: string[] = []
-      for (const path of paths) {
-        try {
-          const source = await this.read(path)
-          const found = this.entries.find(e => e.source.key === source.key || e.source.path === source.path)
-          if (found) {
-            if (found.source.path === source.path || found.source.hash !== source.hash) found.source = source
-            this.active = found
-          } else {
-            this.active = { id: randomUUID(), source }
-            this.entries.push(this.active)
-          }
-        } catch (error) {
-          failures.push(basename(path) + ' · ' + (error instanceof Error ? error.message : '打开失败。'))
-        }
-      }
-      this.notify(failures.length > 1 ? failures[0] + '（共 ' + failures.length + ' 项未打开）' : failures[0])
-    })
-    this.tail = run.catch(() => {})
-    return run
+  // Filesystem operations and confirmation dialogs run in order. Typing does
+  // not join this queue: an in-flight save owns a frozen snapshot only.
+  private queue(action:()=>Promise<void>) {
+    this.tail=this.tail.then(action).catch(err=>this.notify(reason(err)))
+    return this.tail
   }
-
-  activate(id: string) {
-    const next = this.entries.find(e => e.id === id)
-    if (!next) return
-    this.active = next
+  notify(message:string|null=null) { this.message=message; this.changed() }
+  activate(id:string) {
+    const next=this.entries.find(e=>e.id===id)
+    if (next) {this.active=next; this.notify(); void this.check(next)}
+  }
+  newText() {
+    this.add({id:randomUUID(),name:'未命名 '+(++this.number)+'.txt',base:null,text:'',revision:0})
     this.notify()
   }
-
-  close(id = this.active?.id) {
-    const i = this.entries.findIndex(e => e.id === id)
-    if (i < 0) return
-    const [closed] = this.entries.splice(i, 1)
-    if (this.active === closed) this.active = this.entries[i] ?? this.entries[i - 1]
-    this.notify()
+  private add(entry:Entry) {
+    this.entries.push(entry)
+    this.active=entry
+    this.observe(entry)
   }
-
-  notify(message: string | null = null) {
-    this.message = message
+  private observe(e:Entry) {
+    e.watcher?.close()
+    if (!e.base || this.disposed) return
+    try {
+      const watcher=watch(e.base.path,{persistent:false},()=>{
+        clearTimeout(e.debounce)
+        e.debounce=setTimeout(()=>void this.check(e),150)
+      })
+      watcher.on('error',()=>watcher.close())
+      e.watcher=watcher
+    } catch { /* Focus, tab activation and saves always recheck the disk. */ }
+  }
+  private update(e:Entry,disk:SourceFile|null) {
+    if (!e.base || !this.entries.includes(e)) return
+    if (disk && same(e.base,disk)) {
+      e.dismissed=undefined
+      if(e.conflict) {e.conflict=undefined; this.changed()}
+      return
+    }
+    // A dismissed comparison stays closed until the observed disk revision
+    // changes. Save still checks the original base on every attempt.
+    if (e.dismissed===stamp(disk) || (e.conflict && stamp(e.conflict.disk)===stamp(disk)))return
+    e.dismissed=undefined
+    if(disk && !dirty(e)) {
+      e.previousBase=e.base
+      e.generation=(e.generation??0)+1
+      e.base=disk
+      e.text=lf(disk.text)
+      e.revision++
+      e.savedRevision=e.revision
+      e.conflict=undefined
+      this.observe(e)
+    } else e.conflict={disk}
     this.changed()
   }
-}
+  check(only?:Entry) {
+    return this.queue(async()=>{
+      for(const e of only?[only]:this.entries) {
+        if(!e.base || !this.entries.includes(e)) continue
+        this.update(e,await readSource(e.base.path).catch(()=>null))
+      }
+    })
+  }
+  open(paths:readonly string[]) {
+    if(!paths.length) return this.tail
+    return this.queue(async()=>{
+      const errors:string[]=[]
+      for(const path of paths) {
+        try {
+          const file=await readSource(path)
+          const other=this.entries.find(e=>e.base?.key===file.key || e.base?.path===file.path)
+          if(other) {
+            this.active=other
+            this.update(other,file.path===other.base!.path ? file : await readSource(other.base!.path).catch(()=>null))
+          } else this.add({id:randomUUID(),name:file.name,base:file,text:lf(file.text),revision:0})
+        } catch(err) { errors.push(basename(path)+' · '+reason(err)) }
+      }
+      this.notify(errors.length>1 ? errors[0]+'（共 '+errors.length+' 项未打开）' : errors[0])
+    })
+  }
 
+  edit(id:string,text:string,generation?:number) {
+    const e=this.entries.find(item=>item.id===id)
+    if(!e || e.text===text) return
+    // The native editor can still contain the old document for one IPC
+    // round trip after an external clean reload. Never rebase that edit silently.
+    if(generation!==undefined && generation!==(e.generation??0) && e.previousBase && e.base){
+      e.conflict={disk:e.base}
+      e.base=e.previousBase
+      e.previousBase=undefined
+    }
+    e.text=text
+    e.revision++
+    this.schedule(e)
+    this.changed(true)
+  }
+  private resetTimer(e:Entry) {
+    clearTimeout(e.timer)
+    e.timer=undefined
+    e.firstChange=undefined
+  }
+  private schedule(e:Entry) {
+    clearTimeout(e.timer)
+    e.firstChange??=Date.now()
+    const wait=Math.max(0,Math.min(1000,e.firstChange+10000-Date.now()))
+    e.timer=setTimeout(()=>{void this.flush(e).catch(err=>this.notify('恢复稿写入失败。'+reason(err)))},wait)
+    e.timer.unref()
+  }
+  private async flush(e:Entry) {
+    this.resetTimer(e)
+    if(!dirty(e)) return this.host.store.remove(e.id)
+    await this.host.store.put({id:e.id,name:e.name,text:e.text,base:e.base,updated:Date.now()})
+  }
+  async flushAll() { await Promise.all(this.entries.filter(dirty).map(e=>this.flush(e))) }
+
+  recover(id:string,mode:'restore'|'discard') {
+    return this.queue(async()=>{
+      const draft=this.pending.find(d=>d.id===id)
+      if(!draft) return
+      if(mode==='discard') {
+        if(!await this.host.confirm('放弃这份恢复稿？',draft.name+' 的未保存修改将被移除，磁盘原件不受影响。')) return
+        await this.host.store.remove(id)
+      } else {
+        const disk=draft.base?await readSource(draft.base.path).catch(()=>null):null
+        const opened=draft.base && this.entries.find(e=>e.base?.path===draft.base!.path || (disk && e.base?.key===disk.key))
+        if(opened && dirty(opened)) {
+          this.active=opened
+          this.notify('同一文件已有未保存的修改。请先保存或关闭当前标签，恢复稿已保留。')
+          return
+        }
+        if(opened) this.forget(opened)
+        const entry:Entry={...draft,revision:1}
+        if(draft.base && (!disk || !same(draft.base,disk))) entry.conflict={disk}
+        this.add(entry)
+      }
+      this.pending=this.pending.filter(d=>d.id!==id)
+      this.notify()
+    })
+  }
+
+  save(as=false,copy=false) {
+    const e=this.active
+    return this.queue(async()=>{ if(e && this.entries.includes(e)) await this.persist(e,as||copy,copy) })
+  }
+  private async persist(e:Entry,as=false,copy=false,force?:SourceFile):Promise<boolean> {
+    this.writing=true
+    this.notify()
+    try {
+      const path=as||!e.base?await this.host.pick(e.name,copy):e.base.path
+      if(!path) return false
+      let base=force??e.base
+      if(path!==e.base?.path) {
+        const exists=await lstat(path).catch(err=>{ if(err.code==='ENOENT')return null; throw err })
+        if(exists) {
+          const dest=await readSource(path)
+          if(this.entries.some(other=>other.base?.key===dest.key || other.base?.path===path))
+            throw Error('目标文件已打开，请选择其他文件名。')
+          if(!await this.host.confirm('确认替换现有文件？',path)) return false
+          base=dest
+        }
+      } else if(as) throw Error('请为副本选择与原件不同的路径。')
+      if(path.toLowerCase().endsWith('.json')) {
+        let valid=true
+        try { JSON.parse(e.text) } catch { valid=false }
+        if(!valid && !await this.host.confirm('JSON 语法不完整，仍按原文保存？','这会保留当前的语法错误。')) return false
+      }
+      const text=e.text, revision=e.revision
+      const saved=await this.host.save(path,text,base)
+      if(!copy) {
+        e.savedRevision=revision
+        e.dismissed=undefined
+        e.base=saved
+        e.name=saved.name
+        e.conflict=undefined
+        this.observe(e)
+        await this.flush(e)
+      }
+      return true
+    } catch(err) {
+      if(err instanceof SaveConflict && e.base && !as) {
+        e.conflict={disk:await readSource(e.base.path).catch(()=>null)}
+        this.active=e
+      } else this.notify('未能完成保存。'+reason(err))
+      return false
+    } finally { this.writing=false; this.changed() }
+  }
+  resolve(choice:'mine'|'disk'|'copy'|'dismiss') {
+    const e=this.active, conflict=e?.conflict
+    const revision=e?.revision
+    return this.queue(async()=>{
+      if(!e || !conflict || e.conflict!==conflict || !this.entries.includes(e) || e.revision!==revision) return
+      if(choice==='copy') {await this.persist(e,true);return}
+      if(choice==='dismiss') {e.dismissed=stamp(conflict.disk);e.conflict=undefined; this.notify();return}
+      const current=conflict.disk
+      if(!current || !e.base) return
+      if(choice==='mine') {await this.persist(e,false,false,current);return}
+      const disk=await readSource(e.base.path).catch(()=>null)
+      if(e.revision!==revision) {this.notify('比较时文档又有修改，请重新确认。');return}
+      if(!disk || !same(current,disk)) {e.conflict={disk};this.changed();return}
+      e.previousBase=e.base
+      e.generation=(e.generation??0)+1
+      e.base=disk
+      e.text=lf(disk.text)
+      e.revision++
+      e.savedRevision=e.revision
+      e.conflict=undefined
+      this.observe(e)
+      this.notify()
+      await this.flush(e)
+    })
+  }
+  private forget(e:Entry) {
+    const i=this.entries.indexOf(e)
+    if(i<0) return
+    this.resetTimer(e)
+    clearTimeout(e.debounce)
+    e.watcher?.close()
+    this.entries.splice(i,1)
+    if(this.active===e) this.active=this.entries[i]??this.entries[i-1]
+  }
+  private async canClose(e:Entry) {
+    if(!dirty(e)) return true
+    const before=e.revision
+    const answer=await this.host.onClose(e.name)
+    if(answer==='cancel' || e.revision!==before) return false
+    if(answer==='save') return (await this.persist(e)) && !dirty(e)
+    return true
+  }
+  close(id=this.active?.id) {
+    return this.queue(async()=>{
+      const e=this.entries.find(t=>t.id===id)
+      if(!e || !await this.canClose(e)) return
+      await this.release(e)
+      this.notify()
+    })
+  }
+  private async release(e:Entry) {
+    const before=e.revision
+    this.resetTimer(e)
+    await this.host.store.remove(e.id)
+    if(before===e.revision) this.forget(e)
+    else this.schedule(e)
+  }
+  closeAll() {
+    return this.queue(async()=>{
+      const accepted=new Map<Entry,number>()
+      for(const e of [...this.entries]) {
+        if(!await this.canClose(e)) return
+        accepted.set(e,e.revision)
+      }
+      if(this.entries.some(e=>accepted.get(e)!==e.revision))return
+      for(const e of accepted.keys()) if(accepted.get(e)===e.revision) await this.release(e)
+      this.notify()
+    })
+  }
+  dispose() {
+    this.disposed=true
+    for(const e of [...this.entries]) this.forget(e)
+  }
+}

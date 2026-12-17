@@ -1,0 +1,28 @@
+✔ TC-F03 reread and re-open cannot override local edits, stale decisions cannot overwrite disk (20.4075ms)
+✔ TC-F04 typing during a save stays dirty, failure and canceled close retain content (26.4419ms)
+✔ TC-F03 stale renderer edit after external reload requires a new decision (6.1551ms)
+✔ TC-F04 repeated saves share one disk replacement and keep the same saved bytes (18.4033ms)
+✔ TC-F05 crash snapshot covers two entries and survives an external rewrite (114.7634ms)
+✔ TC-F01 export is independent and saving as another open file is refused (101.566ms)
+✔ TC-C02 / missing, unreadable format, directory and oversize fail without writes (17.4573ms)
+✔ TC-C02 / development, packaged and second-instance paths use the sender cwd (0.5987ms)
+✔ TC-C02 / switches, switch parameters and URLs never become launch targets (0.1713ms)
+✔ TC-C02 / same names differ, hard links and directory aliases share identity (10.9045ms)
+✔ TC-C02 / BOM, byte count, SHA-256, whitespace and line endings stay intact (16.5119ms)
+✔ TC-C02 / exactly 8 MiB remains readable (324.1992ms)
+✔ TC-F05 preserve damaged drafts and reject unsafe IDs, serialize writes (34.4109ms)
+✔ TC-F03 same size and mtime replacement rejected, including after staging (22.9186ms)
+✔ TC-F01 new files and copies never clobber an existing destination (11.5641ms)
+✔ TC-F02 BOM and mixed newlines survive local edits, insertion and exact no-op (49.161ms)
+✔ TC-F04 readonly, linked and oversized files refuse unsafe writes (13.9579ms)
+✔ TC-F04 injected failure at written leaves only full bytes (3.1895ms)
+✔ TC-F04 injected failure at beforeReplace leaves only full bytes (33.381ms)
+✔ TC-F04 injected failure at replaced leaves only full bytes (35.5632ms)
+ℹ tests 20
+ℹ suites 0
+ℹ pass 20
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 503.3978

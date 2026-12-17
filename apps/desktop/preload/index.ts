@@ -1,9 +1,19 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import { events, type DeskState, type Desktop } from '../shared'
 
+const pending = new Map<string, { seq:number, text:string }>()
+let seq = 0
+let last: DeskState | undefined
 const desktop: Desktop = {
   subscribe(listener) {
-    const receive = (_event: Electron.IpcRendererEvent, state: DeskState) => listener(state)
+    const receive = (_event: Electron.IpcRendererEvent, state: DeskState, ack:number, metadataOnly:boolean) => {
+      const current = state.activeId ? pending.get(state.activeId) : null
+      if (metadataOnly && last?.activeId === state.activeId && last) state.text = last.text
+      if (current && current.seq > ack) state.text = current.text
+      for (const [id,item] of pending) if (item.seq <= ack) pending.delete(id)
+      last = state
+      listener(state)
+    }
     ipcRenderer.on(events.snapshot, receive)
     ipcRenderer.send(events.ready)
     return () => { ipcRenderer.removeListener(events.snapshot, receive) }
@@ -12,10 +22,22 @@ const desktop: Desktop = {
   activate: id => ipcRenderer.send(events.activate, id),
   close: id => ipcRenderer.send(events.close, id),
   dismiss: () => ipcRenderer.send(events.dismiss),
+  newText: () => ipcRenderer.send(events.fresh),
+  edit(id, text, generation) {
+    if (last && last.activeId === id) last.text = text
+    pending.set(id, { seq: ++seq, text })
+    ipcRenderer.send(events.edit, { id, text, seq, generation })
+  },
+  save: as => ipcRenderer.send(events.save, as),
+  exportCopy: () => ipcRenderer.send(events.exportCopy),
+  resolve: choice => ipcRenderer.send(events.resolve, choice),
+  recover: (id, mode) => ipcRenderer.send(events.recover, { id, mode }),
 }
 
 if (process.isMainFrame) {
   contextBridge.exposeInMainWorld('desktop', desktop)
+  ipcRenderer.on(events.history, (_e, redo:boolean) =>
+    window.dispatchEvent(new CustomEvent('xb-history', {detail:redo})))
   // File paths only originate from an OS drag, never from renderer strings.
   window.addEventListener('dragover', e => e.preventDefault())
   window.addEventListener('drop', e => {

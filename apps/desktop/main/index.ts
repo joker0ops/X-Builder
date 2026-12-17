@@ -5,6 +5,8 @@ import {
 import { isAbsolute, join } from 'node:path'
 import { readFile } from 'node:fs/promises'
 import { launchPaths } from '../../../packages/documents/src/open'
+import { saveSource } from '../../../packages/documents/src/save'
+import { RecoveryStore } from '../../../packages/documents/src/recovery'
 import { events, kinds, type FileKind } from '../shared'
 import { Desk, filters } from './desk'
 
@@ -13,15 +15,47 @@ const mac = process.platform === 'darwin'
 let win: BrowserWindow | null = null
 let listening = false
 let picking = false
-const desk = new Desk(refresh)
+let editSequence = 0
+let quitRequested = false
+let closing = false
+app.setName('X-Builder')
+let recovery: RecoveryStore | undefined
+const desk = new Desk(refresh,{
+  get store() { return recovery ??= new RecoveryStore(join(app.getPath('userData'),'recovery')) },
+  save:saveSource,
+  async pick(name,copy) {
+    if(!win) return null
+    const result=await dialog.showSaveDialog(win,{
+      title:copy?'导出文本副本':'保存文件',defaultPath:name,
+      properties:['showOverwriteConfirmation','createDirectory'],
+    })
+    return result.canceled ? null : result.filePath??null
+  },
+  async confirm(message,detail) {
+    if(!win) return false
+    const answer=await dialog.showMessageBox(win,{
+      type:'warning',buttons:['取消','确认'],defaultId:0,cancelId:0,message,detail,
+    })
+    return answer.response===1
+  },
+  async onClose(name) {
+    if(!win) return 'cancel'
+    const answer=await dialog.showMessageBox(win,{
+      type:'question',message:'要保存对“'+name+'”的更改吗？',detail:'不保存将放弃此文档尚未保存的修改。',
+      buttons:['保存','不保存','取消'],defaultId:0,cancelId:2,
+    })
+    return (['save','discard','cancel'] as const)[answer.response]??'cancel'
+  },
+})
 const startup = launchPaths(process.argv, process.cwd(), app.isPackaged)
 
-function refresh() {
+function refresh(metadataOnly=false) {
   if (!listening || !win || win.isDestroyed()) return
   const snapshot = desk.state()
   const tab = snapshot.tabs.find(t => t.id === snapshot.activeId)
-  win.setTitle(tab ? tab.name + ' — X-Builder' : 'X-Builder')
-  win.webContents.send(events.snapshot, snapshot)
+  win.setTitle(tab ? (tab.dirty?'● ':'') + tab.name + ' — X-Builder' : 'X-Builder')
+  if(metadataOnly) snapshot.text=''
+  win.webContents.send(events.snapshot, snapshot, editSequence, metadataOnly)
 }
 
 function receive(paths: string[]) {
@@ -52,18 +86,26 @@ function menus() {
   if (mac) items.push({ role: 'appMenu' })
   items.push(
     { label: '文件', submenu: [
+      { label: '新建文本', id: 'file.new', accelerator:'CmdOrCtrl+N', click: () => desk.newText() },
       { label: '打开文件…', id: 'file.open', accelerator: 'CmdOrCtrl+O', click: () => void choose() },
       { label: '按类型打开', submenu: kinds.filter(k => k !== 'any').map(k => ({
         label: filters[k].name + '…', click: () => void choose(k),
       })) },
       { type: 'separator' },
+      { label:'保存', id:'file.save', accelerator:'CmdOrCtrl+S', click:()=>void desk.save() },
+      { label:'另存为…', id:'file.saveas', accelerator:'CmdOrCtrl+Shift+S', click:()=>void desk.save(true) },
+      { label:'导出文本副本…', id:'file.export', click:()=>void desk.save(true,true) },
+      { type:'separator' },
       { label: '关闭标签页', id: 'file.close', accelerator: 'CmdOrCtrl+W', click: () => desk.close() },
       { type: 'separator' },
       mac ? { role: 'close', label: '关闭窗口', accelerator: 'CmdOrCtrl+Shift+W' }
         : { role: 'quit', label: '退出', accelerator: 'Ctrl+Q' },
     ] },
     { label: '编辑', submenu: [
-      { role: 'copy', label: '复制' }, { role: 'selectAll', label: '全选' },
+      { id:'edit.undo', label:'撤销', accelerator:'CmdOrCtrl+Z', click:()=>win?.webContents.send(events.history,false) },
+      { id:'edit.redo', label:'重做', accelerator:'CmdOrCtrl+Shift+Z', click:()=>win?.webContents.send(events.history,true) },
+      { type:'separator' }, {role:'cut',label:'剪切'},
+      { role: 'copy', label: '复制' }, { role:'paste',label:'粘贴' }, { role: 'selectAll', label: '全选' },
     ] },
     { label: '视图', submenu: [
       { role: 'zoomIn', label: '放大' }, { role: 'zoomOut', label: '缩小' },
@@ -83,7 +125,25 @@ function bindBridge() {
       action(payload)
     })
   }
-  on(events.ready, () => { listening = true; refresh() })
+  on(events.ready, () => { listening = true; editSequence=0; refresh() })
+  on(events.fresh,()=>desk.newText())
+  on(events.save,as=>{if(typeof as==='boolean') void desk.save(as)})
+  on(events.exportCopy,()=>void desk.save(true,true))
+  on(events.edit,payload=>{
+    const item=payload as {id:string,text:string,seq:number,generation:number}
+    if(!item || typeof item.id!=='string' || typeof item.text!=='string' ||
+        !Number.isSafeInteger(item.seq) || !Number.isSafeInteger(item.generation))return
+    editSequence=item.seq
+    desk.edit(item.id,item.text,item.generation)
+  })
+  on(events.recover,payload=>{
+    const item=payload as {id:string,mode:string}
+    if(item && typeof item.id==='string' && (item.mode==='restore'||item.mode==='discard'))
+      void desk.recover(item.id,item.mode)
+  })
+  on(events.resolve,choice=>{
+    if(choice==='disk'||choice==='mine'||choice==='copy'||choice==='dismiss')void desk.resolve(choice)
+  })
   on(events.open, kind => { if (kinds.includes(kind as FileKind)) void choose(kind as FileKind) })
   on(events.activate, id => { if (typeof id === 'string') desk.activate(id) })
   on(events.close, id => { if (typeof id === 'string') desk.close(id) })
@@ -135,6 +195,24 @@ function show() {
     },
   })
   win = view
+  view.on('focus',()=>void desk.check())
+  view.on('close',event=>{
+    if(!desk.state().tabs.length)return
+    event.preventDefault()
+    if(closing)return
+    closing=true
+    void desk.closeAll().then(()=>{
+      closing=false
+      if(desk.state().tabs.length){quitRequested=false;return}
+      if(quitRequested)app.quit()
+      else if(!view.isDestroyed())view.close()
+    })
+  })
+  view.webContents.on('render-process-gone',()=>{
+    listening=false
+    void desk.flushAll().catch(()=>dialog.showErrorBox('恢复稿写入失败','请重新加载窗口并另存修改。'))
+    if(!view.isDestroyed() && !closing)void view.loadURL(home)
+  })
   view.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   view.webContents.on('will-navigate', e => e.preventDefault())
   view.webContents.on('will-attach-webview', e => e.preventDefault())
@@ -146,11 +224,11 @@ function show() {
   })
 }
 
-app.setName('X-Builder')
 protocol.registerSchemesAsPrivileged([{ scheme: 'xb', privileges: { standard: true, secure: true } }])
 if (!app.requestSingleInstanceLock({ paths: startup })) {
   app.quit()
 } else {
+  app.on('before-quit',()=>{quitRequested=true})
   app.on('open-file', (event, file) => {
     event.preventDefault()
     receive([file])
@@ -165,7 +243,8 @@ if (!app.requestSingleInstanceLock({ paths: startup })) {
   app.on('window-all-closed', () => { if (!mac) app.quit() })
   app.on('activate', () => { if (app.isReady()) show() })
   receive(startup)
-  void app.whenReady().then(() => {
+  void app.whenReady().then(async () => {
+    await desk.init()
     setupSession()
     bindBridge()
     menus()

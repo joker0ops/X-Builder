@@ -68,7 +68,7 @@ async function again(...paths) {
 async function expectOpen(file, value, n) {
   await page.waitForFunction(({file,value,n}) =>
     document.querySelector('.path')?.textContent === file &&
-    document.querySelector('[data-testid=content]')?.textContent === value &&
+    document.querySelector('[data-testid=content]')?.value === value &&
     document.querySelectorAll('[role=tab]').length === n &&
     document.querySelectorAll('[role=tab][aria-selected=true]').length === 1,
     {file,value,n},{timeout:8000})
@@ -93,7 +93,7 @@ try {
   run.electron = info.runtime
   run.appAsarSHA256 = createHash('sha256').update(await readFile(info.source)).digest('hex')
   assert.deepEqual(await page.evaluate(()=>[typeof window.process,typeof window.require,Object.keys(window.desktop).sort()]),
-    ['undefined','undefined',['activate','close','dismiss','open','subscribe']])
+    ['undefined','undefined',['activate','close','dismiss','edit','exportCopy','newText','open','recover','resolve','save','subscribe']])
   assert.equal(page.url(),'xb://desktop/index.html')
   assert.deepEqual((await page.locator('[data-open]').evaluateAll(buttons => buttons.map(b=>b.dataset.open))).sort(),
     ['any','diagram','json','markdown','table'])
