@@ -1,0 +1,107 @@
+.md-editor {
+  --md-surface:#fff;
+  --md-ink:#214fc7;
+  --md-selected:#e9f0ff;
+  --md-edge:#bdd0fa;
+  --md-soft:#f8faff;
+  flex:1;
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  container-type:inline-size;
+}
+html[data-theme=dark] .md-editor {
+  --md-surface:#181e2a;
+  --md-ink:#a9c5ff;
+  --md-selected:#253958;
+  --md-edge:#405b83;
+  --md-soft:#1c2535;
+}
+.md-panes,.md-source:not([hidden]) {flex:1;min-width:0;min-height:0;display:flex}
+.md-tools,.md-switch,.md-modes,.md-message,.md-code-title,.md-buttons {
+  display:flex;gap:4px;align-items:center;flex:none
+}
+.md-editor button {min-width:28px;min-height:28px}
+.md-tools {padding:6px 12px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:thin}
+.md-tools button,.md-switch button,.md-components button,.md-exit {
+  display:inline-flex;justify-content:center;align-items:center;gap:5px;padding:4px 6px
+}
+.md-tools button,.md-switch button {color:var(--muted)}
+.md-divider {height:16px;width:1px;background:var(--line);margin:0 5px}
+.md-modes {margin-left:auto;padding:3px;background:var(--paper);border-radius:7px;gap:2px}
+.md-modes button {padding-inline:9px}
+.md-editor button[aria-pressed=true] {color:var(--md-ink);background:var(--md-selected)}
+.md-editor .md-modes button[aria-pressed=true] {background:var(--md-surface);box-shadow:0 1px 4px #172d5b18}
+.md-message {padding:4px 16px;min-height:34px;background:var(--md-soft);color:var(--muted);border-bottom:1px solid var(--line)}
+.md-message button {margin-left:auto}
+.md-side {flex:none;width:clamp(162px,17cqw,226px);padding:14px 10px;border-right:1px solid var(--line);overflow:auto}
+.md-side p {font-size:12px;color:var(--muted);padding:8px}
+.md-switch {margin-bottom:12px}
+.md-switch button {flex:1}
+.md-outline,.md-components button {width:100%;padding:6px 10px;line-height:20px}
+.md-outline {display:block;overflow:hidden;text-overflow:ellipsis;text-align:left}
+.md-components button {justify-content:flex-start;gap:10px}
+.md-components button[draggable=true] {cursor:grab}
+.md-components svg {color:var(--muted)}
+.md-canvas {flex:1;min-width:0;overflow:auto;padding:24px clamp(20px,5cqw,72px) 100px;scroll-padding:24px}
+.md-canvas[data-md-mode=split] {padding-inline:22px;border-left:1px solid var(--line)}
+.md-page {font-size:16px;line-height:1.75;max-width:760px;margin:auto;user-select:text}
+.md-block {position:relative;overflow-wrap:anywhere;scroll-margin:8px}
+.md-block:focus-visible {outline:1px solid var(--md-edge);outline-offset:3px}
+.md-block[data-drop]::before {
+  position:absolute;content:"";height:3px;background:var(--blue);border-radius:3px;
+  z-index:1;inset-inline:0;pointer-events:none
+}
+.md-block[data-drop=before]::before {top:0}
+.md-block[data-drop=after]::before {bottom:0}
+.md-field {min-height:1lh;white-space:pre-wrap;tab-size:4}
+.md-field[contenteditable=plaintext-only] {cursor:text;caret-color:var(--blue)}
+.md-field:focus-visible {outline:none}
+.md-field:focus:empty::before {content:"输入文字，或从组件栏插入内容";position:absolute;pointer-events:none;color:var(--muted);font:400 14px/28px system-ui}
+.md-heading {font-weight:650;line-height:1.4;font-size:17px;padding:10px 0 6px}
+.md-heading[data-level="1"] {font-size:30px;letter-spacing:-.5px;padding-bottom:12px}
+.md-heading[data-level="2"] {font-size:23px}
+.md-heading[data-level="3"] {font-size:19px}
+.md-quote {border-left:3px solid var(--md-edge);padding:4px 16px;color:var(--muted);background:var(--md-soft)}
+.md-item,.md-task {display:grid;grid-template-columns:28px minmax(0,1fr);align-items:start}
+.md-item .md-picture,.md-task .md-picture {grid-column:2}
+.md-marker {text-align:center;color:var(--muted);user-select:none}
+.md-task input {height:16px;width:16px;margin:6px 0 0 3px;accent-color:var(--blue)}
+.md-task:has(input:checked) .md-field {text-decoration:line-through;color:var(--muted)}
+.md-page hr {height:1px;border:0;background:var(--line);margin:16px 0}
+.md-link {color:var(--md-ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.md-page code {background:var(--paper);border-radius:4px;padding:2px 4px;font-size:.9em}
+.md-code,.md-raw {padding:6px 14px 12px;border-radius:7px;background:var(--paper);margin:8px 0}
+.md-code-title {font-size:12px;line-height:28px;color:var(--muted);user-select:none;margin-bottom:4px;justify-content:space-between}
+.md-code-title button,.md-exit,.md-picture button {padding:0 6px;font-size:12px;color:var(--md-ink)}
+.md-code .md-field,.md-raw pre,.md-dialog pre {
+  font:14px/1.65 Consolas,"Microsoft YaHei UI",monospace;white-space:pre-wrap;overflow-wrap:anywhere;padding:0
+}
+.md-raw pre {max-height:280px;overflow:auto}
+.md-table {padding:8px 0}
+.md-table-scroll {overflow:auto}
+.md-table table {border-collapse:collapse;width:100%;font-size:15px}
+.md-table :is(th,td) {min-width:100px;border:1px solid var(--line);padding:6px 12px;text-align:left}
+.md-table th {background:var(--paper)}
+.md-table .md-field:focus {box-shadow:0 0 0 1px var(--md-edge)}
+.md-table .md-field:focus:empty::before,.md-code .md-field:focus:empty::before {content:none}
+.md-picture {font-size:13px;color:var(--muted);margin:8px 0;overflow-wrap:anywhere}
+.md-picture img {max-width:100%;max-height:55vh;display:block;margin-bottom:6px;border-radius:6px}
+.md-dialog {width:min(420px,95%);background:var(--md-surface);color:inherit;border:1px solid var(--line);border-radius:12px;padding:22px;box-shadow:0 12px 40px #1b274924}
+.md-dialog::backdrop {background:#19233e55}
+.md-dialog h2 {font-size:17px}
+.md-dialog p {color:var(--muted);margin:8px 0}
+.md-dialog label,.md-dialog input {display:block;width:100%}
+.md-dialog input {color:inherit;border:1px solid var(--line);border-radius:6px;padding:8px;margin:5px 0 12px;background:var(--md-surface)}
+.md-dialog ul,.md-dialog pre {max-height:35vh;overflow:auto;user-select:text;overflow-wrap:anywhere}
+.md-buttons {justify-content:flex-end;gap:8px;margin-top:20px}
+.md-buttons button {padding:6px 12px;border:1px solid var(--line)}
+.md-buttons .md-action {background:#315fea;color:white;border-color:#315fea}
+.md-buttons .md-action:enabled:hover {background:#224ccc}
+@container (max-width:680px) {
+  .md-modes span {display:none}
+  .md-tools {gap:1px;padding-inline:6px}
+  .md-modes button {padding-inline:6px}
+  .md-canvas {padding-inline:18px}
+  .md-side {width:140px;padding:10px 6px}
+}

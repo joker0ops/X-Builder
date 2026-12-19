@@ -24,6 +24,8 @@ test('TC-C02 / missing, unreadable format, directory and oversize fail without w
   const name = join(dir, '异常输入.txt')
   await writeFile(name, Buffer.from([0xc3, 0x28]))
   await assert.rejects(readSource(name), /UTF-8/)
+  await writeFile(name, Buffer.from('\ufeff测试预览','utf16le'))
+  await assert.rejects(readSource(name), /只读预览.*测试预览/)
   await writeFile(name, 'a\0b')
   await assert.rejects(readSource(name), /二进制/)
   await writeFile(name, Buffer.alloc(8 * 1024 * 1024 + 1, 0x20))

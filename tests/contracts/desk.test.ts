@@ -183,3 +183,17 @@ test('TC-F01 export is independent and saving as another open file is refused',a
   assert.equal(desk.state().tabs[1].dirty,true)
 })
 
+test('TC-G06 / TC-T05 newer native formats are read-only',async t=>{
+  const {desk,dir}=await setup(t)
+  for(const [format,ext] of [['diagram','xdiagram'],['table','xtable']]){
+    const path=join(dir,'future.'+ext)
+    const data=JSON.stringify({format:'x-builder.'+format,version:2})
+    await writeFile(path,data)
+    await desk.open([path])
+    assert.equal(desk.state().tabs.at(-1)?.readOnly,true)
+    desk.edit(desk.state().activeId!,'bad',0)
+    await desk.save()
+    assert.equal(desk.state().text,data)
+    assert.equal(await readFile(path,'utf8'),data)
+  }
+})

@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-19T02:21:02.337Z",
+  "os": "win32",
+  "release": "10.0.26100",
+  "arch": "x64",
+  "checks": [
+    "TC-M01 initially inactive tab, rapid typing, single keyboard undo/redo, view and tab changes, save, reopen and disk reload",
+    "TC-M01 visual heading edits, duplicate outline anchors, view switching, single undo",
+    "TC-M03 BOM, CRLF and protected source bytes, inert HTML and blocked remote resources",
+    "TC-M02 task patch, combined styles, table/code exit, click and drag insertion, inert link",
+    "TC-M04 missing resource repair, native path confirmation, relative image and collision-safe copy retained on undo"
+  ],
+  "errors": [],
+  "version": "0.4.0",
+  "electron": "45.8.1",
+  "appAsarSHA256": "b42251995e261652d8535a106ffa7614698d114931f6538ad903b8e7a7f7fcce",
+  "result": "passed"
+}

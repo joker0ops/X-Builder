@@ -1,3 +1,4 @@
+import { parseJson } from '../../../packages/json/src/index'
 import { randomUUID } from 'node:crypto'
 import { basename, extname } from 'node:path'
 import { readSource, type SourceFile } from '../../../packages/documents/src/open'
@@ -26,6 +27,7 @@ import type { Recovery, RecoveryStore } from '../../../packages/documents/src/re
 export interface DeskHost {
   store: RecoveryStore
   remember?: (session:Session)=>Promise<void>
+  heldElsewhere?:(path:string,key:string,focus:boolean)=>boolean
   save: typeof saveSource
   pick: (name:string, copy:boolean) => Promise<string|null>
   confirm: (message:string, detail:string) => Promise<boolean>
@@ -53,6 +55,20 @@ type Entry = {
 
 const lf = (s:string) => s.replace(/\r\n?/g,'\n')
 const original = (e:Entry) => lf(e.base?.text ?? '')
+const versions=new WeakMap<SourceFile,boolean>()
+function isReadOnly(entry:Entry){
+  const file=entry.base
+  if(!file || !/\.(xdiagram|xtable)$/i.test(file.name))return false
+  const known=versions.get(file)
+  if(known!==undefined)return known
+  let unknown=false
+  try{
+    const data=JSON.parse(file.text)
+    unknown=['x-builder.diagram','x-builder.table'].includes(data?.format) && data.version!==1
+  }catch{/* Invalid syntax may still be repaired in source mode. */}
+  versions.set(file,unknown)
+  return unknown
+}
 const dirty = (e:Entry) => !e.base || original(e) !== e.text
 const reason = (err:unknown) => err instanceof Error ? err.message : '操作未完成，请重试。'
 const same = (a:SourceFile,b:SourceFile) => a.key === b.key && a.hash === b.hash
@@ -87,7 +103,7 @@ export class Desk {
         size:dirty(e)?Buffer.byteLength(e.text):e.base!.size,
         bom:e.base?.bom??false,eol:e.base?.eol??'LF',dirty:dirty(e),untitled:!e.base,
         revision:e.revision,savedRevision:e.savedRevision??0,generation:e.generation??0,
-        initialView:e.initialView,
+        initialView:e.initialView,readOnly:isReadOnly(e),
       })),
       activeId:entry?.id??null,text:entry?.text??'',error:this.message,busy:this.writing,
       conflict:entry?.conflict ? {base:original(entry),disk:entry.conflict.disk?lf(entry.conflict.disk.text):null}:null,
@@ -126,12 +142,21 @@ export class Desk {
     if(!item){this.notify('没有最近关闭的文档。');return}
     await this.open([item.path],[item])
   }
+  ownerOf(path:string,key:string){
+    return this.entries.find(e=>e.base&&(e.base.path===path||e.base.key===key))?.id
+  }
   activate(id:string) {
     const next=this.entries.find(e=>e.id===id)
     if (next) {this.active=next; this.notify(); void this.check(next)}
   }
-  newText() {
-    this.add({id:randomUUID(),name:'未命名 '+(++this.number)+'.txt',base:null,text:'',revision:0})
+  newText(kind:FileKind='any') {
+    const ext=kind==='any'?'txt':filters[kind].extensions[0]
+    const initial=kind==='diagram'?{format:'x-builder.diagram',version:1,pages:[{id:'page1',name:'页面 1',nodes:[],edges:[]}]}:
+      kind==='table'?{format:'x-builder.table',version:1,
+        columns:['A','B','C'].map((name,i)=>({id:'c'+(i+1),name,type:'text'})),
+        rows:Array.from({length:5},(_,i)=>({id:'r'+(i+1),cells:{}}))}:kind==='json'?{}:null
+    const text=initial?JSON.stringify(initial,null,2):''
+    this.add({id:randomUUID(),name:'未命名 '+(++this.number)+'.'+ext,base:null,text,revision:0})
     this.notify()
   }
   private add(entry:Entry) {
@@ -189,6 +214,7 @@ export class Desk {
       for(const path of paths) {
         try {
           const file=await readSource(path)
+          if(this.host.heldElsewhere?.(file.path,file.key,true))continue
           const other=this.entries.find(e=>e.base?.key===file.key || e.base?.path===file.path)
           if(other) {
             this.active=other
@@ -205,7 +231,7 @@ export class Desk {
 
   edit(id:string,text:string,generation?:number) {
     const e=this.entries.find(item=>item.id===id)
-    if(!e || e.text===text) return
+    if(!e || e.text===text || (isReadOnly(e)&&generation===(e.generation??0))) return
     // The native editor can still contain the old document for one IPC
     // round trip after an external clean reload. Never rebase that edit silently.
     if(generation!==undefined && generation!==(e.generation??0) && e.previousBase && e.base){
@@ -246,6 +272,9 @@ export class Desk {
         await this.host.store.remove(id)
       } else {
         const disk=draft.base?await readSource(draft.base.path).catch(()=>null):null
+        if(draft.base&&this.host.heldElsewhere?.(draft.base.path,disk?.key??draft.base.key,false)){
+          this.notify('请先关闭另一窗口中的原件。恢复稿已保留。');return
+        }
         const opened=draft.base && this.entries.find(e=>e.base?.path===draft.base!.path || (disk && e.base?.key===disk.key))
         if(opened && dirty(opened)) {
           this.active=opened
@@ -267,6 +296,7 @@ export class Desk {
     return this.queue(async()=>{ if(e && this.entries.includes(e)) await this.persist(e,as||copy,copy) })
   }
   private async persist(e:Entry,as=false,copy=false,force?:SourceFile):Promise<boolean> {
+    if(isReadOnly(e)&&!copy){this.notify('不支持的文件版本，已按只读方式打开。可导出原文副本。');return false}
     this.writing=true
     this.notify()
     try {
@@ -277,18 +307,17 @@ export class Desk {
         const exists=await lstat(path).catch(err=>{ if(err.code==='ENOENT')return null; throw err })
         if(exists) {
           const dest=await readSource(path)
-          if(this.entries.some(other=>other.base?.key===dest.key || other.base?.path===path))
+          if(this.host.heldElsewhere?.(path,dest.key,false)||this.entries.some(other=>other.base?.key===dest.key || other.base?.path===path))
             throw Error('目标文件已打开，请选择其他文件名。')
           if(!await this.host.confirm('确认替换现有文件？',path)) return false
           base=dest
         }
       } else if(as) throw Error('请为副本选择与原件不同的路径。')
-      if(path.toLowerCase().endsWith('.json')) {
-        let valid=true
-        try { JSON.parse(e.text) } catch { valid=false }
-        if(!valid && !await this.host.confirm('JSON 语法不完整，仍按原文保存？','这会保留当前的语法错误。')) return false
-      }
       const text=e.text, revision=e.revision
+      if(kindOf(path)==='json'){
+        const issue=parseJson(text,path.toLowerCase().endsWith('.jsonc')).diagnostics[0]
+        if(issue && !await this.host.confirm('JSON 语法不完整，仍按原文保存？',issue.message+' · 第 '+issue.line+' 行'))return false
+      }
       const saved=await this.host.save(path,text,base)
       if(!copy) {
         e.savedRevision=revision

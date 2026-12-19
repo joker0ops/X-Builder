@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
-  Braces, ChevronRight, CircleAlert, FileDown, FilePlus2, FileText, FileUp, FolderOpen,
+  Braces, CircleAlert, FileDown, FilePlus2, FileText, FileUp, FolderOpen,
   History, HardDrive, Network, NotebookText, Save, SaveAll, Table2, TriangleAlert, X,
 } from 'lucide-react'
 import type { DeskState, FileKind } from '../shared'
@@ -9,6 +9,12 @@ import { Brand, Illustration } from './Artwork'
 import './style.css'
 import { Workbench, LocalFind, SideButtons, focusEditor, gotoHit } from './Workbench'
 import './shell.css'
+import type {EditorProps} from './adapter'
+import Diagram from './diagram'
+import Markdown from './markdown'
+import Json from './json'
+import Table from './table'
+const panels={any:null,diagram:Diagram,markdown:Markdown,json:Json,table:Table}
 
 type Tab = DeskState['tabs'][number]
 const kinds = {
@@ -36,6 +42,18 @@ function NewText() {
       <FilePlus2 size={17} aria-hidden="true" />新建文本
     </button>
   )
+}
+
+function NewMenu(){
+  const [open,setOpen]=useState(false)
+  return <div className="new-picker" onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setOpen(false)}}
+    onKeyDown={e=>{if(e.key==='Escape')setOpen(false)}}>
+    <button aria-expanded={open} onClick={()=>setOpen(!open)}><FilePlus2 size={16}/>新建</button>
+    {open&&<div className="new-popup">{(Object.keys(kinds) as FileKind[]).map(key=>{
+      const {Icon,label}=kinds[key]
+      return <button key={key} data-new={key} onClick={()=>{setOpen(false);window.desktop.newText(key)}}><Icon size={16} className={key}/>{label}</button>
+    })}</div>}
+  </div>
 }
 
 type Recoveries = DeskState['recoveries']
@@ -71,23 +89,27 @@ function Welcome({ drafts }: { drafts: Recoveries }) {
         <div className="hero">
           <div>
             <h1>编辑本地文档</h1>
-            <p>新建文本，或将文件拖入窗口编辑原文。</p>
+            <p>创建图形、文档和数据表，或将本地文件拖入窗口。</p>
             <div className="actions"><OpenFile /><NewText /></div>
           </div>
           <Illustration />
         </div>
         <RecoveryList drafts={drafts} />
-        <h2 id="type-label">按类型打开</h2>
+        <h2 id="type-label">新建文档</h2>
         <div className="choices" aria-labelledby="type-label" role="group">
           {entries.map(kind => {
             const { label, Icon, extensions } = kinds[kind]
             return (
-              <button key={kind} data-open={kind} aria-label={'打开' + label + '文件'}
-                onClick={() => window.desktop.open(kind)}>
+              <div className="entry" key={kind}>
+              <button data-new={kind} aria-label={'新建' + label}
+                onClick={() => window.desktop.newText(kind)}>
                 <Icon size={23} strokeWidth={1.7} className={kind} aria-hidden="true" />
                 <span><strong>{label}</strong><small>{extensions}</small></span>
-                <ChevronRight size={15} aria-hidden="true" />
               </button>
+              <button title={'打开'+label+'文件'} data-open={kind} aria-label={'打开' + label + '文件'}
+                onClick={() => window.desktop.open(kind)}>
+                <FolderOpen size={16} aria-hidden="true" />
+              </button></div>
             )
           })}
         </div>
@@ -289,7 +311,7 @@ function Editor({ tab, text, busy }: { tab: Tab; text?: string; busy: boolean })
     history.start(view)
     // A React commit for "a" may finish after the user typed "ab". During
     // an active generation the DOM owns the buffer. Reloads bump generation.
-  }, [active, history])
+  }, [active, history, tab.kind])
 
   useLayoutEffect(()=>{
     if(!active)return
@@ -298,10 +320,20 @@ function Editor({ tab, text, busy }: { tab: Tab; text?: string; busy: boolean })
       const pos=tab.initialView
       el.setSelectionRange(pos.start,pos.end)
       el.scrollTo(pos.left,pos.top)
+      if(pos.source)requestAnimationFrame(()=>{
+        if(!el.isConnected||!el.dataset.testid)return
+        window.dispatchEvent(new Event('xb-source'))
+        requestAnimationFrame(()=>{
+          if(!el.dataset.testid)return
+          el.focus({preventScroll:true})
+          el.setSelectionRange(pos.start,pos.end)
+          el.scrollTo(pos.left,pos.top)
+        })
+      })
     }
     first.current=false
     const update=()=>window.desktop.view(tab.id,{
-      start:el.selectionStart,end:el.selectionEnd,top:el.scrollTop,left:el.scrollLeft,
+      start:el.selectionStart,end:el.selectionEnd,top:el.scrollTop,left:el.scrollLeft,source:!!el.offsetWidth,
     })
     el.addEventListener('select',update)
     el.addEventListener('selectionchange',update)
@@ -313,7 +345,7 @@ function Editor({ tab, text, busy }: { tab: Tab; text?: string; busy: boolean })
       el.removeEventListener('scroll',update)
       el.removeEventListener('blur',update)
     }
-  },[active,tab.id])
+  },[active,tab.id,tab.kind,tab.generation])
 
   useLayoutEffect(() => history.split(), [history, active, busy, tab.savedRevision])
 
@@ -321,7 +353,7 @@ function Editor({ tab, text, busy }: { tab: Tab; text?: string; busy: boolean })
     if (!active) return
     const view = source.current!
     function apply(redo: boolean) {
-      if (document.querySelector('dialog[open]') || document.activeElement?.tagName==='INPUT' || !history.replay(view, redo)) return
+      if (tab.readOnly || document.querySelector('dialog[open]') || document.activeElement?.tagName==='INPUT' || !history.replay(view, redo)) return
       window.desktop.edit(tab.id, view.value, tab.generation)
     }
     function menu(event: Event) { apply((event as CustomEvent<boolean>).detail) }
@@ -349,7 +381,7 @@ function Editor({ tab, text, busy }: { tab: Tab; text?: string; busy: boolean })
       window.removeEventListener('beforeinput', beforeInput)
       window.removeEventListener('keydown', shortcut)
     }
-  }, [active, history, tab.id, tab.generation])
+  }, [active, history, tab.id, tab.generation, tab.kind])
 
   useLayoutEffect(() => {
     if (active && !document.activeElement?.closest('.tab-list')) source.current?.focus({ preventScroll: true })
@@ -376,13 +408,27 @@ function Editor({ tab, text, busy }: { tab: Tab; text?: string; busy: boolean })
       view.removeEventListener('scroll', sync)
       observer.disconnect()
     }
-  }, [active, count])
+  }, [active, count,tab.kind,tab.generation])
 
-  return (
-    <>
-      <main role="tabpanel" className="editor" id={'document-' + tab.id} aria-label={tab.name} hidden={!active}>
+  const last=useRef('')
+  if(active)last.current=text
+  function change(value:string,start?:number,end?:number) {
+    const el=source.current
+    if(tab.readOnly||!active||!el||history.composing||el.value===value)return
+    const at=start??el.selectionStart
+    const {scrollTop,scrollLeft}=el
+    history.split()
+    history.start(el)
+    el.value=value
+    el.setSelectionRange(at,end??at)
+    el.scrollTo(scrollLeft,scrollTop)
+    history.record(el,'transaction')
+    history.split()
+    window.desktop.edit(tab.id,el.value,tab.generation)
+  }
+  const raw=<>
         <div className="gutter" aria-hidden="true"><pre ref={gutter} /></div>
-        <textarea ref={source} data-testid={active ? 'content' : undefined} aria-label={tab.name}
+        <textarea readOnly={tab.readOnly} ref={source} data-testid={active ? 'content' : undefined} aria-label={tab.name}
           spellCheck={false} wrap="off" autoCorrect="off" autoCapitalize="off" className="source"
           onBlur={() => history.split()}
           onCompositionStart={event => {
@@ -398,10 +444,28 @@ function Editor({ tab, text, busy }: { tab: Tab; text?: string; busy: boolean })
             window.desktop.edit(tab.id, view.value, tab.generation)
             history.record(view, (event.nativeEvent as InputEvent).inputType)
           }} />
+      </>
+  const Panel=tab.readOnly?null:panels[tab.kind]
+  const props:EditorProps={
+    tab,active,text:last.current,input:source,source:raw,change,
+    select(start,end) {
+      const el=source.current!
+      el.focus()
+      el.setSelectionRange(start,end)
+      el.scrollTop=Math.max(0,(el.value.slice(0,start).split('\n').length-1)*parseFloat(getComputedStyle(el).lineHeight)-el.clientHeight/3)
+    },
+    image:mode=>window.desktop.image(tab.id,mode),
+    previewImage:src=>window.desktop.previewImage(tab.id,src),
+    exportFile:(ext,data)=>window.desktop.exportFile(tab.id,ext,data),
+  }
+  return (
+    <>
+      <main role="tabpanel" className="editor" id={'document-' + tab.id} aria-label={tab.name} hidden={!active}>
+        {Panel ? <Panel {...props}/> : raw}
       </main>
       {active && <footer>
         <span className={tab.dirty ? 'unsaved' : ''} role="status">
-          {busy ? '正在保存…' : tab.dirty ? '未保存' : '已保存'}
+          {tab.readOnly ? '未知版本 · 只读' : busy ? '正在保存…' : tab.dirty ? '未保存' : '已保存'}
         </span>
         <span>{kinds[tab.kind].label}</span>
         <span>{count.toLocaleString('zh-CN')} 行</span>
@@ -465,6 +529,15 @@ function App() {
     localStorage.setItem('xb.theme',dark?'dark':'light')
   },[dark])
   useEffect(() => window.desktop.subscribe(setState), [])
+  useEffect(()=>{
+    function commit(event:Event){
+      if(document.querySelector('dialog[open].md-dialog,dialog[open].grid-dialog')){event.preventDefault();return}
+      const el=document.activeElement
+      if(el instanceof HTMLElement&&el.closest('.dg-inline,.dg-props input'))el.blur()
+    }
+    window.addEventListener('xb-commit',commit)
+    return ()=>window.removeEventListener('xb-commit',commit)
+  },[])
   useEffect(() => {
     function enter(e: DragEvent) {
       if (e.dataTransfer?.types.includes('Files')) setDropping(true)
@@ -504,6 +577,7 @@ function App() {
       case 'quick':case 'commands':setPalette(id);break
       case 'hide-panel':setPanel(null);break
       case 'find':case 'replace':
+        window.dispatchEvent(new Event('xb-source'))
         setSearch(id)
         requestAnimationFrame(()=>document.querySelector<HTMLInputElement>('.local-find input')?.select())
         break
@@ -515,7 +589,10 @@ function App() {
     function shortcut(e:globalThis.KeyboardEvent) {
       if(e.isComposing || !state || state.conflict || palette || !active || !(e.ctrlKey||e.metaKey))return
       const k=e.key.toLowerCase()
-      if(k==='tab' || /^[1-9]$/.test(k)){
+      if(k==='s'&&!e.altKey&&!e.defaultPrevented){
+        e.preventDefault()
+        window.desktop.save(e.shiftKey)
+      }else if(k==='tab' || /^[1-9]$/.test(k)){
         const n=state.tabs.length
         const i=k==='tab'?(state.tabs.indexOf(active)+n+(e.shiftKey?-1:1))%n:Number(k)-1
         if(state.tabs[i])window.desktop.activate(state.tabs[i].id)
@@ -556,13 +633,13 @@ function App() {
                   <History size={16} aria-hidden="true" />恢复稿 ({state.recoveries.length})
                 </button>
               )}
-              <NewText />
+              <NewMenu />
               <OpenFile />
-              <button data-testid="save" title={'保存 (' + shortcuts + 'S)'} disabled={state.busy}
+              <button data-testid="save" title={'保存 (' + shortcuts + 'S)'} disabled={state.busy || active.readOnly}
                 onClick={() => window.desktop.save(false)}>
                 <Save size={16} aria-hidden="true" />保存
               </button>
-              <button data-testid="save-as" title={'另存为 (' + shortcuts + 'Shift+S)'} disabled={state.busy}
+              <button data-testid="save-as" title={'另存为 (' + shortcuts + 'Shift+S)'} disabled={state.busy || active.readOnly}
                 onClick={() => window.desktop.save(true)}>
                 <SaveAll size={16} aria-hidden="true" />另存为
               </button>

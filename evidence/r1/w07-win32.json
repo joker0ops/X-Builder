@@ -1,0 +1,19 @@
+{
+  "date": "2026-12-19T02:21:07.000Z",
+  "os": "win32",
+  "release": "10.0.26100",
+  "arch": "x64",
+  "checks": [
+    "TC-T01, TC-T04 cell editing, canceled draft, column schema, typed warning, save and reopen",
+    "TC-T01 accelerator, toolbar and native menu commit the focused draft before saving",
+    "TC-T01, TC-T03 column width, freeze, sorting and filter stay independent across table tabs",
+    "TC-T02 locked paste canceled, trailing empty field and extension undone as one operation",
+    "TC-T03 visible fill and replace preserve hidden source rows, native export retains constraints",
+    "TC-T05 BOM CSV, multiline quoted text, ragged rows, native and safe TSV export"
+  ],
+  "errors": [],
+  "version": "0.4.0",
+  "electron": "45.8.1",
+  "appAsarSHA256": "b42251995e261652d8535a106ffa7614698d114931f6538ad903b8e7a7f7fcce",
+  "result": "passed"
+}

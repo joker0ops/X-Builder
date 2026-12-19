@@ -14,8 +14,12 @@ export function gotoHit(hit:{id:string,start:number,end:number}){
   const apply=()=>{
     const input=editor()
     if(input?.closest('main')?.id==='document-'+hit.id){
-      input.focus()
-      select(input,hit.start,hit.end)
+      window.dispatchEvent(new Event('xb-source'))
+      requestAnimationFrame(()=>{
+        if(input!==editor())return
+        input.focus()
+        select(input,hit.start,hit.end)
+      })
     }else if(++attempts<30)requestAnimationFrame(apply)
   }
   requestAnimationFrame(apply)
@@ -51,7 +55,7 @@ export function LocalFind({replace,close}:{replace:boolean,close:()=>void}){
   }
   function change(){
     const input=editor(),needle=query.current?.value
-    if(!input||!needle)return
+    if(!input||!needle||input.readOnly)return
     if(input.value.slice(input.selectionStart,input.selectionEnd)!==needle){search(1);return}
     const before=new InputEvent('beforeinput',{inputType:'insertReplacementText',bubbles:true,cancelable:true})
     if(!input.dispatchEvent(before))return
@@ -73,4 +77,3 @@ export function LocalFind({replace,close}:{replace:boolean,close:()=>void}){
     <button aria-label="关闭查找" onClick={close}><X size={15}/></button>
   </div>
 }
-

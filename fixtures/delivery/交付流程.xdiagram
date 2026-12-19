@@ -1,0 +1,121 @@
+{
+  "format": "x-builder.diagram",
+  "version": 1,
+  "pages": [
+    {
+      "id": "delivery",
+      "name": "订单交付",
+      "nodes": [
+        {
+          "id": "start",
+          "kind": "terminator",
+          "text": "接收订单",
+          "x": 28,
+          "y": 92,
+          "w": 116,
+          "h": 52,
+          "style": {
+            "fill": "#d9f6ee",
+            "stroke": "#279079"
+          }
+        },
+        {
+          "id": "stock",
+          "kind": "decision",
+          "text": "库存充足？",
+          "x": 198,
+          "y": 68,
+          "w": 156,
+          "h": 100,
+          "style": {
+            "fill": "#fff0ce",
+            "stroke": "#ba8124"
+          }
+        },
+        {
+          "id": "ship",
+          "kind": "process",
+          "text": "仓库发货",
+          "x": 408,
+          "y": 92,
+          "w": 118,
+          "h": 52
+        },
+        {
+          "id": "wait",
+          "kind": "process",
+          "text": "等待补货",
+          "x": 217,
+          "y": 238,
+          "w": 118,
+          "h": 52,
+          "style": {
+            "fill": "#fce1da",
+            "stroke": "#c06b53"
+          }
+        },
+        {
+          "id": "finish",
+          "kind": "terminator",
+          "text": "确认签收",
+          "x": 408,
+          "y": 238,
+          "w": 118,
+          "h": 52,
+          "style": {
+            "fill": "#d9f6ee",
+            "stroke": "#279079"
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "receive",
+          "from": {
+            "node": "start",
+            "port": "right"
+          },
+          "to": {
+            "node": "stock",
+            "port": "left"
+          }
+        },
+        {
+          "id": "available",
+          "text": "是",
+          "from": {
+            "node": "stock",
+            "port": "right"
+          },
+          "to": {
+            "node": "ship",
+            "port": "left"
+          }
+        },
+        {
+          "id": "shortage",
+          "text": "否",
+          "from": {
+            "node": "stock",
+            "port": "bottom"
+          },
+          "to": {
+            "node": "wait",
+            "port": "top"
+          }
+        },
+        {
+          "id": "deliver",
+          "from": {
+            "node": "ship",
+            "port": "bottom"
+          },
+          "to": {
+            "node": "finish",
+            "port": "top"
+          }
+        }
+      ]
+    }
+  ]
+}

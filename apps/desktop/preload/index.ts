@@ -4,6 +4,8 @@ import { events, type DeskState, type Desktop } from '../shared'
 const pending = new Map<string, { seq:number, text:string }>()
 let seq = 0
 let last: DeskState | undefined
+let composing=false
+const commit=()=>!composing && window.dispatchEvent(new Event('xb-commit',{cancelable:true}))
 const desktop: Desktop = {
   subscribe(listener) {
     const receive = (_event: Electron.IpcRendererEvent, state: DeskState, ack:number, metadataOnly:boolean) => {
@@ -19,18 +21,22 @@ const desktop: Desktop = {
     return () => { ipcRenderer.removeListener(events.snapshot, receive) }
   },
   open: kind => ipcRenderer.send(events.open, kind),
-  activate: id => ipcRenderer.send(events.activate, id),
-  close: id => ipcRenderer.send(events.close, id),
+  activate: id => {if(commit())ipcRenderer.send(events.activate, id)},
+  close: id => {if(commit())ipcRenderer.send(events.close, id)},
   tabMenu: id => ipcRenderer.send(events.tabMenu,id),
   dismiss: () => ipcRenderer.send(events.dismiss),
-  newText: () => ipcRenderer.send(events.fresh),
+  newText: (kind='any') => {if(commit())ipcRenderer.send(events.fresh,kind)},
+  image:(id,mode)=>ipcRenderer.invoke(events.image,id,mode),
+  previewImage:(id,src)=>ipcRenderer.invoke(events.previewImage,id,src),
+  exportFile:(id,ext,data)=>ipcRenderer.invoke(events.exportFile,id,ext,data),
+  copyText:text=>ipcRenderer.invoke(events.copyText,text),
   edit(id, text, generation) {
     if (last && last.activeId === id) last.text = text
     pending.set(id, { seq: ++seq, text })
     ipcRenderer.send(events.edit, { id, text, seq, generation })
   },
-  save: as => ipcRenderer.send(events.save, as),
-  exportCopy: () => ipcRenderer.send(events.exportCopy),
+  save: as => {if(commit())ipcRenderer.send(events.save, as)},
+  exportCopy: () => {if(commit())ipcRenderer.send(events.exportCopy)},
   resolve: choice => ipcRenderer.send(events.resolve, choice),
   recover: (id, mode) => ipcRenderer.send(events.recover, { id, mode }),
   find: query=>ipcRenderer.invoke(events.find,query),
@@ -45,7 +51,18 @@ const desktop: Desktop = {
 
 if (process.isMainFrame) {
   contextBridge.exposeInMainWorld('desktop', desktop)
-  ipcRenderer.on(events.command,(_e,action:string)=>window.dispatchEvent(new CustomEvent('xb-command',{detail:action})))
+  window.addEventListener('compositionstart',()=>{composing=true},true)
+  window.addEventListener('compositionend',()=>{composing=false},true)
+  window.addEventListener('blur',()=>{composing=false})
+  ipcRenderer.on(events.command,(_e,action:string)=>{
+    if(action==='prepare-close'){ipcRenderer.send(events.finish,commit());return}
+    if(composing)return
+    if(action==='save'||action==='saveAs'){desktop.save(action==='saveAs');return}
+    if(action==='export'){desktop.exportCopy();return}
+    if(action==='close'){if(last?.activeId)desktop.close(last.activeId);return}
+    if(action.startsWith('create-')){desktop.newText(action.slice(7) as import('../shared').FileKind);return}
+    window.dispatchEvent(new CustomEvent('xb-command',{detail:action}))
+  })
   ipcRenderer.on(events.history, (_e, redo:boolean) =>
     window.dispatchEvent(new CustomEvent('xb-history', {detail:redo})))
   // File paths only originate from an OS drag, never from renderer strings.
@@ -57,4 +74,3 @@ if (process.isMainFrame) {
     if (paths.length) ipcRenderer.send(events.drop, paths)
   })
 }
-

@@ -1,0 +1,22 @@
+{
+  "date": "2026-12-19T02:20:57.153Z",
+  "os": "win32",
+  "release": "10.0.26100",
+  "arch": "x64",
+  "checks": [
+    "TC-G01 six menus, search, click and drag creation, labels and style",
+    "TC-G02 port drag, move, resize, cascade delete, undo and reconnect",
+    "TC-G03 right-button 0/4/5/12 pixels, two zooms, space and middle panning, Escape",
+    "TC-G04 Shift, group and ungroup, cross-page paste with internal edges, undo and redo",
+    "TC-G05 one-shot format painter leaves text unchanged",
+    "TC-G06 clean preview, whole-page SVG, selected PNG and native reopen",
+    "TC-G06 embedded image selection, oversized PNG fallback and recovery",
+    "TC-G04/G05 lock prevents movement, mixed size preserves both fills"
+  ],
+  "layouts": [],
+  "errors": [],
+  "version": "0.4.0",
+  "electron": "45.8.1",
+  "appAsarSHA256": "b42251995e261652d8535a106ffa7614698d114931f6538ad903b8e7a7f7fcce",
+  "result": "passed"
+}

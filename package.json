@@ -1,7 +1,7 @@
 {
   "name": "x-builder-desktop",
   "productName": "X-Builder",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "description": "X-Builder 本地多类型文档编辑器",
   "author": "X-Builder",
@@ -15,11 +15,12 @@
     "typecheck": "tsc --noEmit",
     "start": "npm run build && electron .",
     "dev": "npm start",
+    "examples": "npm run build && node scripts/examples.mjs",
     "test": "tsx --test tests/contracts/*.test.ts",
     "check": "npm run typecheck && npm test && node checks/documents.cjs",
     "pack": "electron-builder --config electron-builder.cjs --dir --publish never",
     "dist": "electron-builder --config electron-builder.cjs --publish never",
-    "test:desktop": "node tests/desktop/smoke.mjs && node tests/desktop/documents.mjs && node tests/desktop/workspace.mjs",
+    "test:desktop": "node tests/desktop/smoke.mjs && node tests/desktop/documents.mjs && node tests/desktop/workspace.mjs && node tests/desktop/diagram.mjs && node tests/desktop/markdown.mjs && node tests/desktop/json.mjs && node tests/desktop/table.mjs && node tests/desktop/integration.mjs",
     "verify": "npm run check && npm run build && npm run pack && npm run test:desktop"
   },
   "devDependencies": {

@@ -69,7 +69,19 @@ function ensureSame(before: BigIntStats, after: BigIntStats) {
   }
 }
 
-// W01 is a snapshot reader only. Keep the selected path for display and
+function preview(bytes:Buffer) {
+  const marker=bytes.subarray(0,2).toString('hex')
+  if(marker==='fffe'||marker==='feff'){
+    const encoding=marker==='fffe'?'utf-16le':'utf-16be'
+    try{
+      const text=new TextDecoder(encoding,{fatal:true}).decode(bytes.subarray(0,256),{stream:bytes.length>256})
+      return '只读预览（'+encoding.toUpperCase()+'） '+text.replace(/[\x00-\x1f\x7f]/g,' ')+(bytes.length>256?'…':'')
+    }catch{/* Show bytes when a text encoding cannot be proven. */}
+  }
+  return '只读字节预览 '+bytes.subarray(0,32).toString('hex').match(/../g)?.join(' ')+(bytes.length>32?' …':'')
+}
+
+// Keep the selected path for display and
 // compare identity using the open handle rather than spelling or file content.
 async function snapshot(path: string): Promise<SourceFile> {
   const initial = await stat(path, { bigint: true })
@@ -97,10 +109,10 @@ async function snapshot(path: string): Promise<SourceFile> {
     try {
       text = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
     } catch {
-      throw new Error('无法按 UTF-8 解码，请确认文件编码。')
+      throw new Error('无法按 UTF-8 解码，请确认文件编码。'+preview(bytes))
     }
     if (/[\x00-\x08\x0b\x0e-\x1f\x7f]/.test(text)) {
-      throw new Error('当前仅支持 UTF-8 文本，无法打开二进制文件。')
+      throw new Error('当前仅支持 UTF-8 文本，无法打开二进制文件。'+preview(bytes))
     }
     return {
       key, path, name: basename(path), text, bom, eol: lineEnding(text),

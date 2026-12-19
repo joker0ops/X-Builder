@@ -1,0 +1,19 @@
+{
+  "date": "2026-12-19T02:20:35.100Z",
+  "os": "win32",
+  "release": "10.0.26100",
+  "arch": "x64",
+  "checks": [
+    "TC-C01 packaged offline start and exit, native menus, sandbox, isolated bridge and four file entries",
+    "TC-C02 cold launch with UTF-8 BOM, Unicode path and inert document markup",
+    "TC-C02 real secondary processes, CWD resolution, second file and duplicate focus",
+    "TC-C02 binary rejection does not remove previous document",
+    "TC-C02 native menu actions and picker filters, simulated cancel leaves tabs untouched",
+    "Files unchanged, no project metadata or renderer errors"
+  ],
+  "errors": [],
+  "appVersion": "0.4.0",
+  "electron": "45.8.1",
+  "appAsarSHA256": "b42251995e261652d8535a106ffa7614698d114931f6538ad903b8e7a7f7fcce",
+  "result": "passed"
+}

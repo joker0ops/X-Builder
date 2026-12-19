@@ -22,3 +22,11 @@ html[data-theme=dark] .toolbar [aria-expanded=true] {color:#693b00}
 html[data-theme=dark] .toolbar [data-testid=show-recovery]:not([aria-expanded=true]) {color:#ffcc83}
 @media(max-width:810px){.toolbar.actions button{padding-inline:5px}.brand{font-size:14px}.local-find{flex-wrap:wrap}}
 
+.new-picker {position:relative}
+.new-popup {position:absolute;top:36px;right:0;z-index:20;background:var(--paper);padding:5px;border:1px solid var(--line);box-shadow:0 10px 25px #1423431f;border-radius:9px}
+.new-popup button {width:136px}
+.choices .entry {display:flex;align-items:center;min-width:0;padding-right:5px}
+.choices .entry button:first-child {flex:1;padding-inline:8px;gap:8px}
+.choices .entry button:last-child {padding:8px}
+.choices .entry button svg:last-child {margin:0}
+@media(max-width:880px){.choices{grid-template-columns:1fr 1fr}}

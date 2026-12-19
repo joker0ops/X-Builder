@@ -80,6 +80,15 @@ async function active(path, count) {
 async function select(path, count) {
   await tab(path).click()
   await active(path, count)
+  await revealSource()
+}
+
+async function revealSource(){
+  if(!await content().isVisible()){
+    await page.locator('main.editor:not([hidden])').getByRole('button',{name:'源码',exact:true}).click()
+    await content().waitFor()
+    await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))
+  }
 }
 
 async function expectText(value, dirty) {
@@ -118,6 +127,7 @@ async function historyTest(markdown, json) {
     await content().evaluate(e => e.setSelectionRange(1, 3))
   }
   await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].close() })
+  for(let i=0;i<80&&!await app.evaluate(()=>globalThis.closePrompts.length);i++)await page.waitForTimeout(25)
   assert.equal(await app.evaluate(() => globalThis.closePrompts.length), 1)
   await active(json, 2)
   await expectPosition(1, 3)
@@ -198,6 +208,7 @@ async function workspaceTest(files, name) {
   assert.deepEqual(await order(), moved)
   await menu('view.theme')
   await page.locator('html[data-theme=dark]').waitFor()
+  await revealSource()
   const contrast = await content().evaluate(view => {
     const luminance = color => {
       const [r, g, b] = color.match(/\d+/g).map(channel => {
@@ -299,7 +310,7 @@ try {
   await writeFile(markdown, '# 甲')
   await writeFile(json, '{"k":"乙"}')
   await writeFile(csv, 'id,value\n01,3\n')
-  await writeFile(diagram, '{}')
+  await writeFile(diagram, JSON.stringify({format:'x-builder.diagram',version:1,pages:[{id:'p',name:'页面',nodes:[],edges:[]}]}))
   await historyTest(markdown, json)
   await layoutTest([markdown, json, diagram, csv])
   const name = '同名长标题文档-订单与交付记录-工作台定位及恢复校验.md'

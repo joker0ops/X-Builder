@@ -1,10 +1,25 @@
 # X-Builder 多类型文档编辑器
 
-为 Windows、macOS 和 Linux 设计的桌面工作台。用户可以单独编辑图形、Markdown、JSON 和表格，也能将它们组织为一个项目，按需把选定的内容交给外部智能体。
+X-Builder 是面向 Windows、macOS 和 Linux 的本地桌面工作台。当前 0.4.0 开发版可在同一窗口编辑图形、Markdown、JSON 和表格。项目关系、版本分支和外部智能体接入仍在后续计划中。
 
 **[打开可交互原型](docs/workbench.html)**　·　[增补版 PRD](docs/PRD.md)　·　[开发方案](docs/development-plan.md)　·　[验收清单](docs/acceptance.md)　·　[需求追踪表](docs/traceability.md)
 
-## 运行桌面版
+## 桌面版 0.4.0
+
+![Windows 桌面版打开订单流程、表格、JSON 和 Markdown](evidence/r1/r1-mixed-diagram.png)
+
+| 试用文档 | 可以在桌面程序里完成的操作 | 实机界面 |
+|---|---|---|
+| [交付流程](fixtures/delivery/交付流程.xdiagram) | 从图形库拖入判断节点，从端口拖出连线，双击改字。按住 Shift 多选，跨页粘贴，导出 SVG 或 PNG | [画布](evidence/r1/r1-mixed-diagram.png) |
+| [交付说明](fixtures/delivery/交付说明.md) | 直接编辑标题，勾选任务，插入表格，定位大纲。在可视、源码、分栏和只读间切换 | [Markdown](evidence/r1/r1-mixed-markdown.png) |
+| [配送数据](fixtures/delivery/配送数据.json) | 美化或压缩，查看诊断，从结构树定位原文、复制 JSON Pointer。需要注释时另存为 .jsonc | [JSON](evidence/r1/r1-mixed-json.png) |
+| [出库订单](fixtures/delivery/出库订单.xtable) | 以 F2 编辑单元格，设置字段类型、筛选、排序、粘贴矩阵。导出时选择原始顺序或可见行 | [表格](evidence/r1/r1-mixed-table.png) |
+
+点击首页卡片新建同类型文档，点击卡片右侧文件夹打开已有文件。进入工作台后从顶栏“新建”切换文档类型。Ctrl+Shift+N 打开独立窗口。打开同一文件会定位到原窗口，保留尚未保存的修改。
+
+[查看 Windows 验收记录与未测范围](evidence/r1/README.md) · [文档格式与已知限制](docs/desktop-guide.md)
+
+### 运行桌面版
 
 Windows 本机开发包可直接启动 `release/win-unpacked/X-Builder.exe`，需保留其同目录文件。也可使用 `release/` 下对应版本的 x64 安装包。开发包未签名，安装、卸载与系统默认关联仍待实测。macOS 和 Linux 待各自验收。
 
@@ -15,17 +30,18 @@ npm ci
 npm start
 ```
 
+- `npm run examples` 在系统临时目录复制四份示例后打开桌面版。可放心修改副本，需长期保留时请另存。
 - `npm run check` 进行严格类型检查、文档服务契约测试和需求文档检查。
 - `npm run verify` 加上生产构建、目录打包、独立临时用户配置下的桌面回归。`reports/` 保存本次结果，`evidence/` 保存已归档的阶段记录。
-- `npm run dist -- --prepackaged release/win-unpacked` 以已验证的 Windows 目录构建本地安装包。首次打包还需下载平台工具。没有自动发布步骤。
+- `npm run dist -- --prepackaged release/win-unpacked` 以已验证的 Windows 目录构建本地安装包。首次打包还需下载平台工具。没有自动发布步骤。Windows x64 可用 `./scripts/check-windows-package.ps1` 比对安装包内的应用代码与八份测试报告。
 
 当前基础工作台支持 UTF-8 普通文件（读取上限 8 MiB），可从文件菜单、系统启动参数或拖入窗口打开。按 Ctrl+S 手动保存，Ctrl+Shift+S 另存，导出副本不改变原路径。切换标签保留各自的撤销历史。Ctrl+B 显示打开文件树，Ctrl+P 快速定位，Ctrl+Shift+P 打开命令，Ctrl+Shift+F 仅搜索打开的文档。macOS 对应主键为 Cmd。尚未连接 Skill 或模型。
 
-正常退出把路径和视口写入本机应用数据，重启未指定文件时尝试恢复。崩溃恢复稿可能包含原文和未保存内容，以本地明文保存在用户配置目录。外部改动触发版本检查。请先用测试文件验证保存与恢复，勿将恢复稿作为备份。
+主窗口正常退出把文件路径和源码视口写入本机应用数据，重启未指定文件时尝试恢复。崩溃恢复稿可能包含原文和未保存内容，以本地明文保存在用户配置目录。外部改动触发版本检查。请先用测试文件验证保存与恢复，勿将恢复稿作为备份。
 
 ## 体验离线原型
 
-桌面程序与浏览器原型独立。用桌面浏览器打开 `docs/workbench.html` 即可体验设计中的完整交互，无需安装依赖、联网或登录。
+桌面程序与浏览器原型独立。用桌面浏览器打开 `docs/workbench.html` 即可体验设计中的部分交互，无需安装依赖、联网或登录。
 
 ![订单处理泳道图，左侧图形库，中间画布，右侧属性](checks/flow.png)
 

@@ -93,7 +93,7 @@ try {
   run.electron = info.runtime
   run.appAsarSHA256 = createHash('sha256').update(await readFile(info.source)).digest('hex')
   assert.deepEqual(await page.evaluate(()=>[typeof window.process,typeof window.require,Object.keys(window.desktop).sort()]),
-    ['undefined','undefined',['activate','close','dismiss','edit','exportCopy','find','locate','newText','open','recover','reopen','reorder','resolve','save','subscribe','tabMenu','view']])
+    ['undefined','undefined',['activate','close','copyText','dismiss','edit','exportCopy','exportFile','find','image','locate','newText','open','previewImage','recover','reopen','reorder','resolve','save','subscribe','tabMenu','view']])
   assert.equal(page.url(),'xb://desktop/index.html')
   assert.deepEqual((await page.locator('[data-open]').evaluateAll(buttons => buttons.map(b=>b.dataset.open))).sort(),
     ['any','diagram','json','markdown','table'])
@@ -164,4 +164,3 @@ try {
   if (dirname(folder)===resolve(tmpdir()) && /^xb-smoke-[A-Za-z0-9]+$/.test(basename(folder)))
     await rm(folder,{recursive:true,force:true,maxRetries:5,retryDelay:200})
 }
-
