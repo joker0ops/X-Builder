@@ -55,3 +55,23 @@
 .dg-pages{border-top:1px solid var(--line);border-bottom:none;background:var(--paper);overflow:auto}
 @container(max-width:949px){.dg-props{position:absolute;right:0;top:0;bottom:0;background:var(--panel);box-shadow:-6px 0 18px #2234520a;z-index:2}.dg-library{width:162px}.dg-scale{left:12px;right:auto}}
 @container(max-width:720px){.dg-library{position:absolute;left:0;top:0;bottom:0;background:var(--panel);z-index:2}.dg-menu button{padding-inline:4px}.dg-menu>button svg{display:none}.dg-bar{padding-inline:4px}}
+.dg .dg-template{min-height:30px;width:100%;margin-top:10px;color:var(--accent);background:var(--hover);cursor:pointer}
+.dg-popup{max-height:min(60vh,440px);width:164px;scrollbar-width:thin}
+.dg-shade{position:absolute;inset:0;display:grid;place-items:center;background:#1a294638;z-index:9}
+.dg-modal{padding:18px 20px;width:min(420px,95%);border-radius:12px;border:1px solid var(--line);background:var(--panel);box-shadow:0 14px 58px #101e4230;max-height:88%;overflow:auto}
+.dg-modal header,.dg-layer,.dg-pair,.dg-modal label{display:flex;gap:6px;align-items:center}
+.dg-modal header{margin-bottom:12px}
+.dg-modal label{margin:10px 0;justify-content:space-between;font-size:13px}
+.dg-modal p,.dg-special small{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.dg-special,.dg-special fieldset{padding:0;margin:0;border:0;min-width:0}
+.dg-cards{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.dg-layer label,.dg-pair button{flex:1;min-width:0}
+.dg-pair{margin:8px 0}
+.dg-cards button,.dg-pair button,.dg-hit{background:var(--paper);border:1px solid var(--line);padding:7px 4px;font-size:12px}
+.dg-hit{white-space:normal;overflow-wrap:anywhere;width:100%;margin-bottom:5px}
+.dg .dg-primary{background:var(--blue);color:white;width:100%;margin-top:12px}
+.dg-special textarea{min-width:0;width:115px;background:var(--panel);border-radius:6px;border:1px solid var(--line);color:inherit;font:inherit;resize:vertical}
+.dg-special label{white-space:normal;overflow-wrap:anywhere}
+.dg-tools button{white-space:nowrap}
+.dg-message{max-width:95%;white-space:normal}
+@container(max-width:720px){.dg-menu:last-of-type .dg-popup{right:0}.dg-menu>button{white-space:nowrap}.dg-tools label{display:none}}

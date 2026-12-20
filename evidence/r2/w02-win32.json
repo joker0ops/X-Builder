@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-20T05:53:50.561Z",
+  "os": "win32",
+  "release": "10.0.26100",
+  "arch": "x64",
+  "checks": [
+    "TC-F01 canceled first save, save as, export, canceled dirty close, save and restart (dialog responses simulated)",
+    "TC-F02 UTF-8 BOM, CRLF, no final newline, local edits retain surrounding bytes",
+    "TC-F03 same-size same-time clean reload, dirty conflict, cancel and explicit resolution",
+    "TC-F05 two durable drafts, real process termination, second restart, divergent disk and independent restore"
+  ],
+  "errors": [],
+  "version": "0.5.0",
+  "appAsarSHA256": "f1a5eae05ce66e81f955a31bd38c4c602fa56bf322dbe8e8a71ba73f4d96d62b",
+  "result": "passed"
+}

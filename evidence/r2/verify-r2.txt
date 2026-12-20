@@ -1,0 +1,229 @@
+
+> x-builder-desktop@0.5.0 verify
+> npm run check && npm run build && npm run pack && npm run test:desktop
+
+
+> x-builder-desktop@0.5.0 check
+> npm run typecheck && npm test && node checks/documents.cjs
+
+
+> x-builder-desktop@0.5.0 typecheck
+> tsc --noEmit
+
+
+> x-builder-desktop@0.5.0 test
+> tsx --test tests/contracts/*.test.ts
+
+✔ TC-S04 rules match complete Unicode path components and preserve excluded parents (4.2751ms)
+✔ TC-S04 only the selected registry IDs are available to a local client (1294.0431ms)
+✔ TC-S04 rejects binary content, private key material and replacement by a directory junction (382.0453ms)
+✔ TC-S05 changed policy cancels in-flight reads, old inventory cursors and every projection (932.2484ms)
+✔ TC-S05 malformed, missing, unreadable or linked rules pause only controlled reads (266.7881ms)
+✔ TC-A08 disposable local Git worktrees isolate visits, refs, HEAD and stale requests (2998.2249ms)
+✔ TC-U03 closing other tabs is cancellable and keeps the requested tab (61.5693ms)
+✔ TC-F03 reread and re-open cannot override local edits, stale decisions cannot overwrite disk (20.3004ms)
+✔ TC-F04 typing during a save stays dirty, failure and canceled close retain content (39.9895ms)
+✔ TC-F03 stale renderer edit after external reload requires a new decision (12.2145ms)
+✔ TC-F04 repeated saves share one disk replacement and keep the same saved bytes (17.7088ms)
+✔ TC-F05 crash snapshot covers two entries and survives an external rewrite (28.3778ms)
+✔ TC-F01 export is independent and saving as another open file is refused (19.1324ms)
+✔ TC-G06 / TC-T05 newer native formats are read-only (5.7675ms)
+✔ TC-G07 layers and collapsed descendants hide incident edges without deleting them (4.0242ms)
+✔ TC-G08 six alignments, two distributions and three matches keep anchor and locked shapes (2.1686ms)
+✔ TC-G09 routes solve detours, flag trapped ports, and keep manual bends and free anchors (3.7839ms)
+✔ TC-G10 all nine professionally typed templates round trip with stable IDs (2.1815ms)
+✔ TC-G10 mind and org preserve manual positions, block cycles, support siblings and new parents (1.6675ms)
+✔ TC-G10 responsibility follows lanes and reassignment, checks are explicit (0.8278ms)
+✔ TC-G10 inheritance rejects cycles independently of associations, lifeline swaps preserve participants, UI target diagnostics (0.49ms)
+✔ TC-G01 format, page identity, bounded coordinates and ports (2.1969ms)
+✔ TC-G02 deletion is atomic and routes follow changed geometry (2.2847ms)
+✔ TC-G04 directional selection and copied IDs, groups and internal edges (0.6253ms)
+✔ TC-G06 bounds include free bends and allow edge-only export (0.6994ms)
+✔ TC-G02 approach from outside the target and avoid a centered obstacle (0.5751ms)
+✔ TC-U03 / literal search preserves original UTF-16 selections across open buffers (2.4434ms)
+✔ TC-U03 / empty input, spaces and regular expression syntax are literal (0.4777ms)
+✔ TC-U03 / mixed line endings count once and multiline matches use their first line (0.4756ms)
+✔ TC-U03 / bound previews to one line without splitting emoji or returning long matches in full (1.6844ms)
+✔ TC-U03 / stop at 200 hits in tab and text order across all documents (0.5156ms)
+✔ TC-J05 diagnostics retain field spans and point to the containing object on a missing key (5.1777ms)
+✔ TC-J05 disable invalid, unsupported and external schemas without masking syntax or doing I/O (1.5295ms)
+✔ TC-J05 exact comparisons, integer exponents, Unicode length, structured enum, JSONC and prototype keys (1.4385ms)
+✔ TC-J01 strict scanner distinguishes JSONC from strings and rejects trailing commas (3.5722ms)
+✔ TC-J01 mixed comments preserve blanks, indentation and the outermost prefix (2.2034ms)
+✔ TC-J02 pair completion, tab, indentation, selection and ordinary text (1.5078ms)
+✔ TC-J02 diagnostics use textarea UTF-16 columns even after non-ASCII keys (16.0531ms)
+✔ TC-J03 whitespace-only formatting round trips exact numeric and comment tokens (1.5717ms)
+✔ TC-J03 report all duplicate key occurrences before exposing structure (0.7626ms)
+✔ TC-J04 RFC 6901, source ranges, array reorder and ambiguous paths (0.7031ms)
+✔ TC-M05 convert only the supported flowchart subset, preserving shapes, direction and labels (17.7116ms)
+✔ TC-M05 invalid, unsafe, unsupported and oversized diagrams stay source-only (3.4507ms)
+✔ TC-M05 brush replaces styles while preserving the target text, link and surrounding source (1.7482ms)
+✔ TC-M05 local links round-trip Unicode and reserved characters, with inert external targets (0.8768ms)
+✔ TC-M05 main process confines references, detects cycles and enforces depth even on reused branches (55.2619ms)
+✔ M01 heading and list anchors are UTF-16 source offsets, including duplicate visible labels (7.7555ms)
+✔ M02 inline mark composition, partial removal and selection mapping keep other bytes intact (2.3919ms)
+✔ M02 table fields distinguish escaped pipes, code pipes, alignment and empty cells (1.0154ms)
+✔ M03 protected source fragments, odd fences and malformed HTML survive a local edit (1.2075ms)
+✔ M03 compatibility preview removes only parsed underlines, including nested inline styles (1.7985ms)
+✔ M04 local and remote image destinations remain inert text and are individually repairable (0.7833ms)
+✔ TC-C02 / missing, unreadable format, directory and oversize fail without writes (35.0192ms)
+✔ TC-C02 / development, packaged and second-instance paths use the sender cwd (0.7848ms)
+✔ TC-C02 / switches, switch parameters and URLs never become launch targets (0.2208ms)
+✔ TC-C02 / same names differ, hard links and directory aliases share identity (15.3348ms)
+✔ TC-C02 / BOM, byte count, SHA-256, whitespace and line endings stay intact (27.5497ms)
+✔ TC-C02 / exactly 8 MiB remains readable (59.4969ms)
+✔ TC-P01 cancellation, create nonexistent path, reopen without scan (340.7131ms)
+✔ TC-P02 non-directory, non-empty directory, newer metadata, path traversal (36.63ms)
+✔ TC-P02 local metadata recovery refuses new versions, identity swaps and concurrent edits (685.6789ms)
+✔ TC-P03/S02/S03 registered references survive staged interruption, rollback, resume, undo and recovery (5723.2932ms)
+✔ TC-S03 only rewrite local destinations, skipping literals and fenced samples (0.7351ms)
+✔ TC-P04/S03 external move requires explicit exact content, refuses root swap (774.7399ms)
+✔ TC-S01 terms by stable ID, cross-domain labels, deletion impact; source ranges (1087.6848ms)
+✔ TC-P03 new folder undo will not remove a document added outside the application (1379.3386ms)
+✔ TC-F05 preserve damaged drafts and reject unsafe IDs, serialize writes (28.7879ms)
+✔ TC-F03 same size and mtime replacement rejected, including after staging (21.807ms)
+✔ TC-F01 new files and copies never clobber an existing destination (12.2491ms)
+✔ TC-F02 BOM and mixed newlines survive local edits, insertion and exact no-op (19.1199ms)
+✔ TC-F04 readonly, linked and oversized files refuse unsafe writes (14.3717ms)
+✔ TC-F04 injected failure at written leaves only full bytes (3.8135ms)
+✔ TC-F04 injected failure at beforeReplace leaves only full bytes (8.3015ms)
+✔ TC-F04 injected failure at replaced leaves only full bytes (8.8865ms)
+✔ TC-T06 templates are ordinary native tables and the dictionary starts empty (2.4278ms)
+✔ TC-T06 integer partitions give exact witnesses, with manual review for uncertain coverage (0.8543ms)
+✔ TC-T06 finite enums, wildcard, conflicting domains and missing outputs (0.4751ms)
+✔ E02 Markdown table exchange preserves literal values, disables links and never infers numbers (3.6842ms)
+✔ T01 native schema, defaults, stable IDs and reference disclosure (3.1944ms)
+✔ T02 matrix extension, quoted clipboard, locked and invalid coordinates are atomic (1.0477ms)
+✔ T03 exact stable decimal sort, visible paste and literal replacement preserve source rows (1.1459ms)
+✔ T04 typed errors retain lexical strings and distinguish absent, empty, and zero (1.8681ms)
+✔ T05 BOM, quoted newlines, escaped quotes, short and wide records, raw lexical round trip (1.0202ms)
+✔ T05 safe export includes headings, previews differences and never alters source (0.6431ms)
+ℹ tests 84
+ℹ suites 0
+ℹ pass 84
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10404.7327
+Original SHA-256 verified. All 64 nonblank lines retained verbatim in order.
+72 local links, 35 tables, 5 JSON blocks, proposal target and 5 fixture pointers verified.
+28 requirement IDs, 8 Skill flows, 13 ordered tasks, 60 uniquely assigned tests.
+Standalone HTML matches sources.
+Traceability index verified.
+
+> x-builder-desktop@0.5.0 build
+> node scripts/build.mjs
+
+
+  build\preload.cjs  5.9kb
+
+Done in 4ms
+
+  build\main.cjs  151.3kb
+
+Done in 12ms
+vite v8.4.4 building client environment for production...
+transforming...
+✓ 1765 modules transformed.
+rendering chunks...
+computing gzip size...
+build/renderer/index.html                   0.66 kB │ gzip:   0.38 kB
+build/renderer/assets/index-DDgrA-DE.css   42.45 kB │ gzip:  10.20 kB
+build/renderer/assets/index-BAl4s07B.js   455.77 kB │ gzip: 151.92 kB
+
+✓ built in 201ms
+
+> x-builder-desktop@0.5.0 pack
+> electron-builder --config electron-builder.cjs --dir --publish never
+
+  • electron-builder  version=26.18.0 os=10.0.26100
+  • loaded configuration  file=D:\Project\NewDev\electron-builder.cjs
+  • skipped dependencies rebuild  reason=npmRebuild is set to false
+  • packaging       platform=win32 arch=x64 electron=45.8.1 appOutDir=release\win-unpacked
+  • using custom unpacked Electron distribution  electronDist=node_modules\electron\dist
+  • copying unpacked Electron  source=D:\Project\NewDev\node_modules\electron\dist destination=D:\Project\NewDev\release\win-unpacked
+  • searching for node modules  pm=npm searchDir=D:\Project\NewDev
+  • no node modules found in collection, trying next search directory  pm=npm searchDir=D:\Project\NewDev
+  • searching for node modules  pm=traversal searchDir=D:\Project\NewDev
+  • using manual traversal of node_modules to build dependency tree
+  • no node modules found in collection, trying next search directory  pm=traversal searchDir=D:\Project\NewDev
+  • no node modules returned while searching directories  searchDirectories=[""]
+  • updating asar integrity executable resource  executablePath=release\win-unpacked\X-Builder.exe
+  • executable resource editing and code signing skipped — signAndEditExecutable is false. To skip only code signing while keeping icon and metadata applied, use signExecutable: false instead.  exe=release\win-unpacked\X-Builder.exe
+
+> x-builder-desktop@0.5.0 test:desktop
+> node tests/desktop/smoke.mjs && node tests/desktop/documents.mjs && node tests/desktop/workspace.mjs && node tests/desktop/diagram.mjs && node tests/desktop/markdown.mjs && node tests/desktop/json.mjs && node tests/desktop/table.mjs && node tests/desktop/integration.mjs && node tests/desktop/diagram-r2.mjs && node tests/desktop/data-r2.mjs && node tests/desktop/projects.mjs
+
+PASS TC-C01 packaged offline start and exit, native menus, sandbox, isolated bridge and four file entries
+PASS TC-C02 cold launch with UTF-8 BOM, Unicode path and inert document markup
+PASS TC-C02 real secondary processes, CWD resolution, second file and duplicate focus
+PASS TC-C02 binary rejection does not remove previous document
+PASS TC-C02 native menu actions and picker filters, simulated cancel leaves tabs untouched
+PASS Files unchanged, no project metadata or renderer errors
+PASS TC-F01 canceled first save, save as, export, canceled dirty close, save and restart (dialog responses simulated)
+PASS TC-F02 UTF-8 BOM, CRLF, no final newline, local edits retain surrounding bytes
+PASS TC-F03 same-size same-time clean reload, dirty conflict, cancel and explicit resolution
+PASS TC-F05 two durable drafts, real process termination, second restart, divergent disk and independent restore
+PASS TC-F06 Markdown and JSON independent undo/redo, save boundaries, canceled native close and selection
+PASS TC-U01 four text adapters, tree and viewport bounds at four sizes and emulated 2x DPI
+PASS TC-U03 twenty same-name long paths, drag order, keyboard quick open and full-text match selection
+PASS TC-U02 dark editor contrast, keyboard focus, Escape, local find, emulated Chinese IME and close via menu
+PASS TC-U03 tab position, viewport, recently closed tab and no-argument session restart with focus and theme
+PASS TC-G01 six menus, search, click and drag creation, labels and style
+PASS TC-G02 port drag, move, resize, cascade delete, undo and reconnect
+PASS TC-G03 right-button 0/4/5/12 pixels, two zooms, space and middle panning, Escape
+PASS TC-G04 Shift, group and ungroup, cross-page paste with internal edges, undo and redo
+PASS TC-G05 one-shot format painter leaves text unchanged
+PASS TC-G06 clean preview, whole-page SVG, selected PNG and native reopen
+PASS TC-G06 embedded image selection, oversized PNG fallback and recovery
+PASS TC-G04/G05 lock prevents movement, mixed size preserves both fills
+PASS TC-M01 initially inactive tab, rapid typing, single keyboard undo/redo, view and tab changes, save, reopen and disk reload
+PASS TC-M01 visual heading edits, duplicate outline anchors, view switching, single undo
+PASS TC-M03 BOM, CRLF and protected source bytes, inert HTML and blocked remote resources
+PASS TC-M02 task patch, combined styles, table/code exit, click and drag insertion, inert link
+PASS TC-M04 missing resource repair, native path confirmation, relative image and collision-safe copy retained on undo
+PASS TC-J01 strict Save As JSONC, original preserved, mixed comments, undo twice, URL and trailing commas
+PASS TC-J02 assisted typing and Tab, diagnostics and offsets, cancel then save incomplete source
+PASS TC-J03 token precision, comments, compact and pretty as separate transactions, all duplicate locations
+PASS TC-J04 escaped, empty and root JSON Pointers, breadcrumbs, fold and verify after reorder
+PASS JSON structure + project tree layout at 1x and 2x; dark theme
+PASS TC-T01, TC-T04 cell editing, canceled draft, column schema, typed warning, save and reopen
+PASS TC-T01 accelerator, toolbar and native menu commit the focused draft before saving
+PASS TC-T01, TC-T03 column width, freeze, sorting and filter stay independent across table tabs
+PASS TC-T02 locked paste canceled, trailing empty field and extension undone as one operation
+PASS TC-T03 visible fill and replace preserve hidden source rows, native export retains constraints
+PASS TC-T05 BOM CSV, multiline quoted text, ragged rows, native and safe TSV export
+PASS Four mixed tabs open in their native views and return from source without edits
+PASS TC-U01 visual canvas, grid, JSON and Markdown bounds and hit testing with sidebar on/off at 1x and 2x
+PASS Numeric tab shortcuts, scoped Delete, F2, Escape, Tab, comment command and four independent undo/redo stacks
+PASS Native New Window starts empty and owns its own new JSON document and save dialog
+PASS Second-window Open focuses the existing owner and preserves its single unsaved buffer
+PASS Closing the second native window leaves first-window editing and saving functional
+PASS TC-G07 inert code, replacement preview, layers, watermark escaping and native save
+PASS TC-G08 Shift order, anchored alignment and size matching
+PASS TC-G09 blank-port cancel, free endpoint, manual bends and automatic reset
+PASS TC-G10 mind specialized operation and SVG export
+PASS TC-G10 org specialized operation and SVG export
+PASS TC-G10 flow specialized operation and SVG export
+PASS TC-G10 swimlane specialized operation and SVG export
+PASS TC-G10 usecase specialized operation and SVG export
+PASS TC-G10 class specialized operation and SVG export
+PASS TC-G10 sequence specialized operation and SVG export
+PASS TC-G10 state specialized operation and SVG export
+PASS TC-G10 ui specialized operation and SVG export
+PASS TC-G07 and TC-G10 cycle rejected, relative diagram inserted, nine saved templates reopened with stable IDs
+PASS TC-J05 local Schema, containing object and field ranges, formatting, offline reference rejection and invalid Schema
+PASS TC-M05 Mermaid error navigation, edit and preview, link-safe format painter, local embed and native copy
+PASS E02 Markdown table to native and back with literal pipes and leading zeros
+PASS TC-T06 dictionary, disjoint rules, conflict and gap witnesses, external condition and opt-out
+PASS TC-M05 two-file cyclic embed terminates, preserves source and open command and refreshes after repair
+PASS TC-P01 opening and closing an independent Markdown file creates no project
+PASS TC-P01 canceling after a folder is selected leaves its path absent
+PASS TC-P01 project creation and native menu reopen preserve identity and do not register existing files
+PASS TC-P03 / TC-S03 create, register and move a target while preserving its ID, bytes and Markdown reference
+PASS TC-A08 DEV to UAT and back freezes old requests and resumes only after a project refresh
+PASS TC-S02 persisted manual and parsed relationships survive reopening and appear in the graph view
+PASS TC-S02 graph source endpoint opens Markdown source at the repaired link offset
+PASS TC-S04 saving a root exclusion in the desktop editor denies the file even after a manual open
+PASS TC-S05 rechecking malformed rules reports the exact line and blocks previews until the rules are repaired

@@ -29,6 +29,10 @@ export interface DeskHost {
   remember?: (session:Session)=>Promise<void>
   heldElsewhere?:(path:string,key:string,focus:boolean)=>boolean
   save: typeof saveSource
+  beforeRefresh?:(file:SourceFile)=>Promise<boolean>
+  scope?:(file:SourceFile)=>string|undefined
+  stale?:(file:SourceFile,scope:string)=>Promise<boolean>
+  afterSave?:(file:SourceFile)=>Promise<void>
   pick: (name:string, copy:boolean) => Promise<string|null>
   confirm: (message:string, detail:string) => Promise<boolean>
   onClose: (name:string) => Promise<'save'|'discard'|'cancel'>
@@ -43,6 +47,7 @@ type Entry = {
   savedRevision?:number
   generation?:number
   previousBase?:SourceFile
+  detachedDraft?:boolean
   initialView?:View
   view?:View
   conflict?: { disk: SourceFile|null }
@@ -142,6 +147,10 @@ export class Desk {
     if(!item){this.notify('没有最近关闭的文档。');return}
     await this.open([item.path],[item])
   }
+  matchesBase(id:string,file:SourceFile){
+    const entry=this.entries.find(e=>e.id===id)
+    return !!entry?.base&&!dirty(entry)&&same(entry.base,file)
+  }
   ownerOf(path:string,key:string){
     return this.entries.find(e=>e.base&&(e.base.path===path||e.base.key===key))?.id
   }
@@ -149,13 +158,13 @@ export class Desk {
     const next=this.entries.find(e=>e.id===id)
     if (next) {this.active=next; this.notify(); void this.check(next)}
   }
-  newText(kind:FileKind='any') {
+  newText(kind:FileKind='any',initialText?:string) {
     const ext=kind==='any'?'txt':filters[kind].extensions[0]
     const initial=kind==='diagram'?{format:'x-builder.diagram',version:1,pages:[{id:'page1',name:'页面 1',nodes:[],edges:[]}]}:
       kind==='table'?{format:'x-builder.table',version:1,
         columns:['A','B','C'].map((name,i)=>({id:'c'+(i+1),name,type:'text'})),
         rows:Array.from({length:5},(_,i)=>({id:'r'+(i+1),cells:{}}))}:kind==='json'?{}:null
-    const text=initial?JSON.stringify(initial,null,2):''
+    const text=initialText??(initial?JSON.stringify(initial,null,2):'')
     this.add({id:randomUUID(),name:'未命名 '+(++this.number)+'.'+ext,base:null,text,revision:0})
     this.notify()
   }
@@ -191,6 +200,7 @@ export class Desk {
       e.previousBase=e.base
       e.generation=(e.generation??0)+1
       e.base=disk
+      e.detachedDraft=false
       e.text=lf(disk.text)
       e.revision++
       e.savedRevision=e.revision
@@ -203,6 +213,7 @@ export class Desk {
     return this.queue(async()=>{
       for(const e of only?[only]:this.entries) {
         if(!e.base || !this.entries.includes(e)) continue
+        if(this.host.beforeRefresh&&!await this.host.beforeRefresh(e.base))continue
         this.update(e,await readSource(e.base.path).catch(()=>null))
       }
     })
@@ -259,7 +270,7 @@ export class Desk {
   private async flush(e:Entry) {
     this.resetTimer(e)
     if(!dirty(e)) return this.host.store.remove(e.id)
-    await this.host.store.put({id:e.id,name:e.name,text:e.text,base:e.base,updated:Date.now()})
+    await this.host.store.put({id:e.id,name:e.name,text:e.text,base:e.base,updated:Date.now(),scope:e.detachedDraft?'detached':e.base?this.host.scope?.(e.base):undefined})
   }
   async flushAll() { await Promise.all(this.entries.filter(dirty).map(e=>this.flush(e))) }
 
@@ -283,7 +294,8 @@ export class Desk {
         }
         if(opened) this.forget(opened)
         const entry:Entry={...draft,revision:1}
-        if(draft.base && (!disk || !same(draft.base,disk))) entry.conflict={disk}
+        if(draft.base&&draft.scope&&await this.host.stale?.(draft.base,draft.scope))entry.detachedDraft=true
+        if(draft.base && (entry.detachedDraft || !disk || !same(draft.base,disk))) entry.conflict={disk}
         this.add(entry)
       }
       this.pending=this.pending.filter(d=>d.id!==id)
@@ -296,6 +308,7 @@ export class Desk {
     return this.queue(async()=>{ if(e && this.entries.includes(e)) await this.persist(e,as||copy,copy) })
   }
   private async persist(e:Entry,as=false,copy=false,force?:SourceFile):Promise<boolean> {
+    if(e.detachedDraft&&!as){this.notify('这是其他上下文的草稿，请先比较并另存为新文件。');return false}
     if(isReadOnly(e)&&!copy){this.notify('不支持的文件版本，已按只读方式打开。可导出原文副本。');return false}
     this.writing=true
     this.notify()
@@ -323,10 +336,12 @@ export class Desk {
         e.savedRevision=revision
         e.dismissed=undefined
         e.base=saved
+        e.detachedDraft=false
         e.name=saved.name
         e.conflict=undefined
         this.observe(e)
         await this.flush(e)
+        try{await this.host.afterSave?.(saved)}catch(err){this.notify("文件已保存，项目索引待刷新。"+reason(err))}
       }
       return true
     } catch(err) {
@@ -362,6 +377,24 @@ export class Desk {
       await this.flush(e)
     })
   }
+  async remap(before:string,after?:string) {
+    await this.queue(async()=>{
+      const e=this.entries.find(e=>e.base?.path===before)
+      if(!e)return
+      if(dirty(e)){await this.flush(e);this.notify('文件位置发生变化，已保留编辑稿，请比较后另存。');return}
+      if(!after)this.forget(e)
+      else{
+        const disk=await readSource(after)
+        if(dirty(e))return
+        e.base=disk;e.name=disk.name;e.text=lf(disk.text)
+        e.generation=(e.generation??0)+1;e.revision++;e.savedRevision=e.revision
+        e.conflict=undefined;e.dismissed=undefined
+        this.observe(e)
+      }
+      this.changed()
+    })
+  }
+  resetClosed(){this.closed=[]}
   private forget(e:Entry) {
     const i=this.entries.indexOf(e)
     if(i<0) return

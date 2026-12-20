@@ -1,7 +1,8 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ArrowDownAZ, ArrowUpAZ, Columns3, Download, Plus, Rows3, Search, Settings2, Snowflake, Trash2 } from 'lucide-react'
 import {
-  encodeNative, letters, matches, newColumn, newRow, parseNative, planEdits, planPaste,
+  checkDecision, decisionTable, dictionaryTable, encodeNative, isDecisionTable, letters, matches,
+  newColumn, newRow, parseNative, planEdits, planPaste,
   readDelimited, records, removeColumn, types, validation, visibleRows, writeDelimited,
   type Column, type Delimited, type Edit, type Filter, type Sort, type Table,
 } from '../../../../packages/table/src'
@@ -70,6 +71,12 @@ export default function TableEditor(props:EditorProps) {
               requestAnimationFrame(()=>props.select(at,at+current.slice(at).split('\n',1)[0].length))
             }}>{sheet.source.warnings[0].message} · 共 {sheet.source.warnings.length} 处</button>}
         </> : <span>原生表格 · {sheet.table.rows.length} 行 × {sheet.table.columns.length} 列</span>}
+      <button className="grid-template" onClick={()=>window.desktop.createDocument('table',encodeNative(dictionaryTable()))}>
+        <Plus size={14}/>新建词典
+      </button>
+      <button onClick={()=>window.desktop.createDocument('table',encodeNative(decisionTable()))}>
+        <Plus size={14}/>新建决策表
+      </button>
     </div>
     <div className="grid-source" hidden={!showSource}>{props.source}</div>
     {!invalid && <Grid key={tab.generation} {...sheet} {...{tab,save,header}} selectSource={showSource}
@@ -89,6 +96,9 @@ function Grid({table,source,header,selectSource,active,tab,exportFile,save}:Grid
   const [filter,setFilter]=useState<Filter>()
   const [order,setOrder]=useState<string[]>([])
   const [frozen,setFrozen]=useState(true)
+  const [checking,setChecking]=useState(false)
+  const decision=!source && isDecisionTable(table)
+  const findings=useMemo(()=>active && checking && decision ? checkDecision(table) : [],[table,active,checking,decision])
   const [selection,setSelection]=useState<[Pos,Pos]>([{},{}])
   const [message,notice]=useState('')
   const [added,setAdded]=useState<string>()
@@ -231,6 +241,7 @@ function Grid({table,source,header,selectSource,active,tab,exportFile,save}:Grid
       <button onClick={()=>setDialog('find')}><Search/>查找替换</button>
       <button aria-pressed={frozen} onClick={()=>setFrozen(v=>!v)}><Snowflake/>冻结表头</button>
       <button onClick={()=>setDialog('export')} data-testid="table-export"><Download/>导出表格</button>
+      {decision && <button aria-pressed={checking} onClick={()=>setChecking(!checking)}>规则检查</button>}
     </div>
     <div className="grid-tools grid-filter">
       <button title="将当前列左移，仅改变视图" disabled={!column||end.c===0} onClick={()=>move(-1)}>左移列</button>
@@ -257,6 +268,16 @@ function Grid({table,source,header,selectSource,active,tab,exportFile,save}:Grid
         (!row||!column ? filtered?'没有匹配的行':'添加行或列以开始编辑' :
           value===undefined?'缺失 · 双击或 F2 编辑':value===''?'空字符串':value)}</span>
     </div>
+    {decision && checking && <section className="grid-rules" aria-label="决策表规则检查">
+      <p>检查全部源行的互斥与覆盖，忽略优先级。任一行填写取值域，如 0..100 或 红,黄,绿。
+        条件可用闭区间、整数比较、枚举列表或 *。外部条件请人工复核。</p>
+      <div aria-live="polite">{findings.length ? '共 '+findings.length+' 项，以下显示前 100 项' : '已覆盖全部取值，条件互斥'}</div>
+      {findings.slice(0,100).map((f,i)=><div key={i} className="grid-warning">
+        {f.kind==='conflict'?'冲突反例':f.kind==='gap'?'漏项反例':'人工复核'}
+        {f.witness!==undefined && ' · 取值 '+f.witness} · {f.detail}
+        {f.rows.length>0 && '（源行 '+f.rows.join('、')+'）'}
+      </div>)}
+    </section>}
     <Viewport {...{active,rows,columns,sort,frozen,indices,select,commit,paste,field,notice}}
       selection={{start,end}} clear={()=>fillArea(source?'':undefined)} editColumn={()=>setDialog('column')}/>
     {active && dialog==='column' && column &&

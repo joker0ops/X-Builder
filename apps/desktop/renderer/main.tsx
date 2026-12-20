@@ -9,6 +9,7 @@ import { Brand, Illustration } from './Artwork'
 import './style.css'
 import { Workbench, LocalFind, SideButtons, focusEditor, gotoHit } from './Workbench'
 import './shell.css'
+import { ProjectStart,ProjectPane } from './ProjectPane'
 import type {EditorProps} from './adapter'
 import Diagram from './diagram'
 import Markdown from './markdown'
@@ -81,15 +82,15 @@ function RecoveryList({ drafts, onRestore }: { drafts: Recoveries; onRestore?: (
   )
 }
 
-function Welcome({ drafts }: { drafts: Recoveries }) {
+function Welcome({ drafts,recent,project }: { drafts: Recoveries,recent?:DeskState["recent"],project?:DeskState["project"] }) {
   const entries: FileKind[] = ['diagram', 'markdown', 'json', 'table']
   return (
     <main className="welcome">
       <section>
         <div className="hero">
           <div>
-            <h1>编辑本地文档</h1>
-            <p>创建图形、文档和数据表，或将本地文件拖入窗口。</p>
+            <h1>{project?.name??"编辑本地文档"}</h1>
+            <p>{project ? '从左侧打开项目文档，或新建文档并保存到项目。' : '创建图形、文档和数据表，或将本地文件拖入窗口。'}</p>
             <div className="actions"><OpenFile /><NewText /></div>
           </div>
           <Illustration />
@@ -113,6 +114,7 @@ function Welcome({ drafts }: { drafts: Recoveries }) {
             )
           })}
         </div>
+        {!project&&<ProjectStart recent={recent}/>}
         <p className="limits">支持 UTF-8 文本，单个文件不超过 8 MiB</p>
       </section>
     </main>
@@ -521,6 +523,7 @@ function App() {
   const [dropping, setDropping] = useState(false)
   const [showDrafts, setShowDrafts] = useState(false)
   const [panel,setPanel]=useState<'tree'|'search'|null>(null)
+  const [projectVisible,setProjectVisible]=useState(true)
   const [palette,setPalette]=useState<'quick'|'commands'|null>(null)
   const [search,setSearch]=useState<'find'|'replace'|null>(null)
   const [dark,setDark]=useState(()=>localStorage.getItem('xb.theme')==='dark')
@@ -567,6 +570,9 @@ function App() {
       case 'theme':setDark(v=>!v);break
       case 'new':d.newText();break
       case 'open':d.open('any');break
+      case 'show-project':setProjectVisible(true);setPanel(null);setPalette(null);break
+      case 'project-new':void d.project({action:'new'});break
+      case 'project-open':void d.project({action:'open'});break
       case 'save':d.save(false);break
       case 'saveAs':d.save(true);break
       case 'export':d.exportCopy();break
@@ -614,6 +620,8 @@ function App() {
   }, [state?.activeId])
 
   if (!state) return null
+  const sidebar=state.project&&(projectVisible||!active||state.project.frozen||state.project.pending)
+    ?<ProjectPane key={state.project.root} p={state.project} active={active?.path} error={state.error}/>:null
   return (
     <div className="desk" onKeyDown={e => {
       if (state.conflict || e.key !== 'Escape' || e.nativeEvent.isComposing || palette) return
@@ -623,6 +631,8 @@ function App() {
     }}>
       <header>
         <Brand />
+        {active&&state.project&&<button className="pr-toggle" title="项目侧栏" aria-pressed={projectVisible}
+          onClick={()=>setProjectVisible(!projectVisible)}><FolderOpen size={16}/><span>{state.project.name}</span></button>}
         {active ? (
           <>
             <span className="path" title={active.path}>{active.path || active.name}</span>
@@ -665,6 +675,7 @@ function App() {
           {showDrafts && <RecoveryList drafts={state.recoveries} onRestore={() => setShowDrafts(false)} />}
           <div className="workspace-body">
           <SideButtons panel={panel} command={command} dark={dark}/>
+          {!panel&&sidebar}
           <Workbench {...{panel,palette,command,state}} dismiss={()=>setPalette(null)}/>
           <div className="work-area">
           <Tabs {...state} />
@@ -676,7 +687,7 @@ function App() {
           </div>
           {state.conflict && <Conflict name={active.name} state={state} />}
         </>
-      ) : <><Welcome drafts={state.recoveries} />
+      ) : <><div className="workspace-body">{sidebar}<Welcome drafts={state.recoveries} recent={state.recent} project={state.project}/></div>
         {palette && <Workbench {...{palette,command,state}} panel={null} dismiss={()=>setPalette(null)}/>}</>}
       {dropping && <div className="drop"><FileUp size={22} />释放以打开文件</div>}
     </div>

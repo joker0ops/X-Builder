@@ -26,6 +26,11 @@ const desktop: Desktop = {
   tabMenu: id => ipcRenderer.send(events.tabMenu,id),
   dismiss: () => ipcRenderer.send(events.dismiss),
   newText: (kind='any') => {if(commit())ipcRenderer.send(events.fresh,kind)},
+  schema:()=>ipcRenderer.invoke(events.schema),
+  reference:(id,src,open)=>ipcRenderer.invoke(events.reference,id,src,open),
+  project:request=>commit()?ipcRenderer.invoke(events.project,request):Promise.resolve(false),
+  createDocument:(kind,text)=>{if(commit())ipcRenderer.send(events.createDocument,{kind,text})},
+  renameDocument:id=>{if(commit())ipcRenderer.send(events.renameDocument,id)},
   image:(id,mode)=>ipcRenderer.invoke(events.image,id,mode),
   previewImage:(id,src)=>ipcRenderer.invoke(events.previewImage,id,src),
   exportFile:(id,ext,data)=>ipcRenderer.invoke(events.exportFile,id,ext,data),
@@ -63,6 +68,7 @@ if (process.isMainFrame) {
     if(action.startsWith('create-')){desktop.newText(action.slice(7) as import('../shared').FileKind);return}
     window.dispatchEvent(new CustomEvent('xb-command',{detail:action}))
   })
+  ipcRenderer.on('desk:locate',(_e,detail)=>window.dispatchEvent(new CustomEvent('xb-locate',{detail})))
   ipcRenderer.on(events.history, (_e, redo:boolean) =>
     window.dispatchEvent(new CustomEvent('xb-history', {detail:redo})))
   // File paths only originate from an OS drag, never from renderer strings.

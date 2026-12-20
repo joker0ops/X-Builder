@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-20T05:54:53.859Z",
+  "os": "win32",
+  "release": "10.0.26100",
+  "arch": "x64",
+  "checks": [
+    "TC-J05 local Schema, containing object and field ranges, formatting, offline reference rejection and invalid Schema",
+    "TC-M05 Mermaid error navigation, edit and preview, link-safe format painter, local embed and native copy",
+    "E02 Markdown table to native and back with literal pipes and leading zeros",
+    "TC-T06 dictionary, disjoint rules, conflict and gap witnesses, external condition and opt-out",
+    "TC-M05 two-file cyclic embed terminates, preserves source and open command and refreshes after repair"
+  ],
+  "errors": [],
+  "version": "0.5.0",
+  "electron": "45.8.1",
+  "appAsarSHA256": "f1a5eae05ce66e81f955a31bd38c4c602fa56bf322dbe8e8a71ba73f4d96d62b",
+  "result": "passed"
+}

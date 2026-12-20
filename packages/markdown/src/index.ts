@@ -279,6 +279,7 @@ export const snippets = {
   list:['- 列表项','列表项'], ordered:['1. 列表项','列表项'],
   task:['- [ ] 待办事项','待办事项'], quote:['> 引用内容','引用内容'],
   rule:['---',''], fence:['```\n代码\n```','代码'],
+  mermaid:['```mermaid\nflowchart LR\n  A[开始] --> B[结束]\n```','开始'],
   table:['| 列一 | 列二 |\n| --- | --- |\n| 内容 | 内容 |','列一'],
 } as const
 export type Snippet=keyof typeof snippets
@@ -363,4 +364,63 @@ export function insertLink(text:string, range:Bounds, label:string, href:string,
   const title=label.replace(/[\\[\]|]/g,'\\$&').replace(/[\r\n]+/g,' ')
   const target=href.trim().replace(/[\s()<>|\\]/g,c=>encodeURIComponent(c).replace('(','%28').replace(')','%29'))
   return replace(text,range,(image?'!':'')+'['+title+']('+target+')')
+}
+
+export function diagramLink(text:string,range:Bounds,src:string,embed:boolean) {
+  const path=src.replace(/^\.\//,'')
+  const label=path.split('/').at(-1)!.replace(/\.xdiagram$/i,'')
+  const prefix=path.startsWith('../')?'':'./'
+  return insertLink(text,range,label,prefix+path.replace(/[%#?]/g,encodeURIComponent),embed)
+}
+
+export function diagramPath(href:string) {
+  if (!/\.xdiagram$/i.test(href)) return
+  try {
+    const path=decodeURIComponent(href)
+    // A project may place diagrams in a sibling folder. The main process
+    // resolves the path against the owning document and enforces the root.
+    if(!/^\/|[\\:\x00-\x1f]/.test(path) && !/%(?:2e|2f|5c)/i.test(href)) return path
+  } catch { /* malformed percent-encoding stays inert */ }
+}
+
+// Only a single, unambiguous visible run may be sampled or changed. Copy marks
+// alone and verify that reparsing preserved the text and link destinations.
+export function sampleMarks(blocks:Block[],range:Bounds):Mark[] {
+  const {field,block}=locate(blocks,range.start)
+  const run=field?.runs.find(r=>r.start<=range.start && r.end>=range.end)
+  if(block.kind==='code'||!run||run.image||run.styles.includes('code')||range.start===range.end)
+    throw Error('请选中同一段中格式一致的普通文字。')
+  return [...run.styles]
+}
+export function paintMarks(text:string,blocks:Block[],range:Bounds,styles:Mark[]):Patch {
+  const existing=sampleMarks(blocks,range)
+  const {field}=locate(blocks,range.start)
+  const original=field!
+  let patch={text,start:range.start,end:range.end}
+  let current=original
+  const changes=[...existing.filter(m=>!styles.includes(m)).reverse(),...styles.filter(m=>!existing.includes(m))]
+  for(const m of changes) {
+    patch=toggleMark(patch.text,current,patch,m)
+    const end=original.end+patch.text.length-text.length
+    const value=patch.text.slice(original.start,end)
+    current={start:original.start,end,value,runs:inline(value,original.start)}
+  }
+  const links=(f:Field)=>{
+    const spans=new Map<number,[number,string|undefined,boolean|undefined,string]>()
+    let offset=0
+    for (const run of f.runs) {
+      if (run.link) {
+        const key=run.link.start, span=spans.get(key)
+        if (span) span[3]+=run.value
+        else spans.set(key,[offset,run.href,run.image,run.value])
+      }
+      offset+=run.value.length
+    }
+    return JSON.stringify(Array.from(spans.values()))
+  }
+  const target=current.runs.find(r=>r.start<=patch.start && r.end>=patch.end)
+  if(visibleText(current)!==visibleText(original)||links(current)!==links(original)||
+      !target||styles.length!==target.styles.length||styles.some(mark=>!target.styles.includes(mark)))
+    throw Error('选区跨越格式或链接边界，请缩小选区。')
+  return patch
 }

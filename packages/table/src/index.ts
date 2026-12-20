@@ -192,3 +192,4 @@ export function matches(rows:Row[], columns:Column[], query:string, replacement:
   return edits
 }
 export * from './delimited'
+export * from './templates'

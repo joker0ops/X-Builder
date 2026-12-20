@@ -1,10 +1,25 @@
 # X-Builder 多类型文档编辑器
 
-X-Builder 是面向 Windows、macOS 和 Linux 的本地桌面工作台。当前 0.4.0 开发版可在同一窗口编辑图形、Markdown、JSON 和表格。项目关系、版本分支和外部智能体接入仍在后续计划中。
+X-Builder 是面向 Windows、macOS 和 Linux 的本地桌面工作台。0.5.0 开发版可在同一窗口编辑图形、Markdown、JSON 和表格。你可以直接打开文件，或在项目中管理词典、跨文档引用和 Git 分支。外部智能体接入安排在 R3。
 
 **[打开可交互原型](docs/workbench.html)**　·　[增补版 PRD](docs/PRD.md)　·　[开发方案](docs/development-plan.md)　·　[验收清单](docs/acceptance.md)　·　[需求追踪表](docs/traceability.md)
 
-## 桌面版 0.4.0
+## 桌面版 0.5.0 · R2
+
+![从笔记追踪交付说明和业务词典的双向关系](evidence/r2/r2-graph.png)
+
+从欢迎页的“新建项目”开始。试着新建一份 Markdown 说明和一份 JSON 数据，互相关联，再移动文件检查引用。也可直接在图形编辑器选择九种模板，绘制流程、泳道、时序图和可跳转的 UI 页面。
+
+| 想做的事 | 操作指南 |
+|---|---|
+| 画图、避障、格式刷、图层、组件、预览与导出 | [图形编辑器](docs/r2-diagram.md) · [时序图实机截图](evidence/r2/diagram-r2.png) |
+| 转换 Mermaid、引用本地图形、校验 JSON Schema、检查决策表 | [Markdown、JSON 和表格](docs/r2-data.md) |
+| 导入资料、移动并修复链接、关联词条、撤销与中断恢复 | [项目和图谱](docs/r2-project.md) |
+| 预览允许读取的文档、收紧规则、切换 Git 分支 | [读取规则和分支](docs/r2-policy.md) |
+
+[Windows R2 验收与未测范围](evidence/r2/README.md) · [桌面格式与限制](docs/desktop-guide.md)
+
+### 独立文件示例
 
 ![Windows 桌面版打开订单流程、表格、JSON 和 Markdown](evidence/r1/r1-mixed-diagram.png)
 
@@ -17,7 +32,7 @@ X-Builder 是面向 Windows、macOS 和 Linux 的本地桌面工作台。当前 
 
 点击首页卡片新建同类型文档，点击卡片右侧文件夹打开已有文件。进入工作台后从顶栏“新建”切换文档类型。Ctrl+Shift+N 打开独立窗口。打开同一文件会定位到原窗口，保留尚未保存的修改。
 
-[查看 Windows 验收记录与未测范围](evidence/r1/README.md) · [文档格式与已知限制](docs/desktop-guide.md)
+[查看 R1 历史验收记录](evidence/r1/README.md) · [文档格式与已知限制](docs/desktop-guide.md)
 
 ### 运行桌面版
 
@@ -33,11 +48,11 @@ npm start
 - `npm run examples` 在系统临时目录复制四份示例后打开桌面版。可放心修改副本，需长期保留时请另存。
 - `npm run check` 进行严格类型检查、文档服务契约测试和需求文档检查。
 - `npm run verify` 加上生产构建、目录打包、独立临时用户配置下的桌面回归。`reports/` 保存本次结果，`evidence/` 保存已归档的阶段记录。
-- `npm run dist -- --prepackaged release/win-unpacked` 以已验证的 Windows 目录构建本地安装包。首次打包还需下载平台工具。没有自动发布步骤。Windows x64 可用 `./scripts/check-windows-package.ps1` 比对安装包内的应用代码与八份测试报告。
+- `npm run dist -- --prepackaged release/win-unpacked` 以已验证的 Windows 目录构建本地安装包。首次打包还需下载平台工具。没有自动发布步骤。Windows x64 可用 `./scripts/check-windows-package.ps1` 比对安装包内的应用代码与十一份测试报告。
 
 当前基础工作台支持 UTF-8 普通文件（读取上限 8 MiB），可从文件菜单、系统启动参数或拖入窗口打开。按 Ctrl+S 手动保存，Ctrl+Shift+S 另存，导出副本不改变原路径。切换标签保留各自的撤销历史。Ctrl+B 显示打开文件树，Ctrl+P 快速定位，Ctrl+Shift+P 打开命令，Ctrl+Shift+F 仅搜索打开的文档。macOS 对应主键为 Cmd。尚未连接 Skill 或模型。
 
-主窗口正常退出把文件路径和源码视口写入本机应用数据，重启未指定文件时尝试恢复。崩溃恢复稿可能包含原文和未保存内容，以本地明文保存在用户配置目录。外部改动触发版本检查。请先用测试文件验证保存与恢复，勿将恢复稿作为备份。
+独立文件模式下主窗口正常退出把文件路径和源码视口写入本机应用数据，重启未指定文件时尝试恢复。崩溃恢复稿可能包含原文和未保存内容，以本地明文保存在用户配置目录。外部改动触发版本检查。请先用测试文件验证保存与恢复，勿将恢复稿作为备份。
 
 ## 体验离线原型
 
@@ -115,4 +130,4 @@ node checks/look.cjs
 | features | 六模板编辑后下载重开与内容比对、PNG/SVG、关系增删、Mermaid、JSON/JSONC、表格源顺序与当前视图导出 |
 | look | 采集四个界面和[较窄窗口](checks/small.png)供目视核对 |
 
-浏览器试验不能验证正式应用的系统集成、跨平台兼容性、业务规则完整性或模型输出正确性。桌面版的 60 组用例仍需针对真实构建逐项执行。
+浏览器试验不能验证正式应用的系统集成、跨平台兼容性、业务规则完整性或模型输出正确性。桌面版的阶段覆盖范围见各版验收记录，未测项仍需针对目标平台的真实构建逐项执行。

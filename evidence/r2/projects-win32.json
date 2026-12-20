@@ -1,0 +1,99 @@
+{
+  "date": "2026-12-20T05:54:58.312Z",
+  "os": "win32",
+  "release": "10.0.26100",
+  "arch": "x64",
+  "checks": [
+    "TC-P01 opening and closing an independent Markdown file creates no project",
+    "TC-P01 canceling after a folder is selected leaves its path absent",
+    "TC-P01 project creation and native menu reopen preserve identity and do not register existing files",
+    "TC-P03 / TC-S03 create, register and move a target while preserving its ID, bytes and Markdown reference",
+    "TC-A08 DEV to UAT and back freezes old requests and resumes only after a project refresh",
+    "TC-S02 persisted manual and parsed relationships survive reopening and appear in the graph view",
+    "TC-S02 graph source endpoint opens Markdown source at the repaired link offset",
+    "TC-S04 saving a root exclusion in the desktop editor denies the file even after a manual open",
+    "TC-S05 rechecking malformed rules reports the exact line and blocks previews until the rules are repaired"
+  ],
+  "screenshots": [
+    "reports/r2-graph.png"
+  ],
+  "errors": [],
+  "samples": {
+    "standalone": "38706b26981d4aba1e4162702637f4d2582f64dabac40f66bb61b9e172af23c7",
+    "markdown": "b95640f7134e3295a80d1a1d34d824adf284182fdee7c8e62cbf5ad7ef9d13cc"
+  },
+  "version": "0.5.0",
+  "electron": "45.8.1",
+  "appAsarSHA256": "f1a5eae05ce66e81f955a31bd38c4c602fa56bf322dbe8e8a71ba73f4d96d62b",
+  "projectFiles": {
+    "project.json": "59407a04d5968e033e9b3eab24c042499a8c5c49657df4bcd583481a7bd0eee7",
+    ".readignore": "7afa721f1687821c42b8ad978ccd866e7295c85f7b901d3f5e4f6858dee2f678",
+    "registry.json": "5788c7b8a6522825267be4a1b4da7e5c1500b20a9876fd32102f518b75303cb8",
+    "glossary.xtable": "ac9bea6d0df5b9a68d91fd2b03fed1b34ed3b572fa0d17a7591dfb8c44977296",
+    "links.json": "a0eb11cd746ef3fa2765c47d7d619bd680301929b1b4ba8e18b85a03d59515db",
+    "graph.json": "52269287b8dfbf58dfc38efc42e9701a9dcd8efa7cf83d692b6c4426c435d1ba"
+  },
+  "dialogs": [
+    [
+      "save",
+      1
+    ],
+    [
+      "confirm",
+      1,
+      0,
+      "新建项目目录？"
+    ],
+    [
+      "save",
+      1
+    ],
+    [
+      "confirm",
+      1,
+      1,
+      "新建项目目录？"
+    ],
+    [
+      "directory",
+      1
+    ],
+    [
+      "confirm",
+      1,
+      1,
+      "创建文档？"
+    ],
+    [
+      "file",
+      1
+    ],
+    [
+      "confirm",
+      1,
+      1,
+      "移动文档？"
+    ],
+    [
+      "directory",
+      1
+    ],
+    [
+      "directory",
+      1
+    ],
+    [
+      "confirm",
+      1,
+      1,
+      "在当前分支重新打开项目？"
+    ],
+    [
+      "confirm",
+      1,
+      1,
+      "在当前分支重新打开项目？"
+    ]
+  ],
+  "result": "passed"
+}

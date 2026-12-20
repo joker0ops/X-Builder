@@ -158,9 +158,12 @@ try {
   assert.equal(await recover().count(),2)
   for (let i=0;i<2;i++) {
     if(!await recover().first().isVisible()) await p.getByTestId('show-recovery').click()
+    const restored=await p.locator('.draft small').first().getAttribute('title')
+    assert([a,b].includes(restored))
     await recover().first().click()
-    await src().waitFor({state:'attached'})
-    if(await src().inputValue()==='甲方恢复稿'){
+    await p.waitForFunction(path=>document.querySelector('[role=tab][aria-selected=true]')?.title===path,restored)
+    await expectText(restored===a?'甲方恢复稿':'乙方恢复稿')
+    if(restored===a){
       await p.locator('[data-resolve=dismiss]').click()
       assert.equal(await read(a),'外部修改')
       await expectText('甲方恢复稿')

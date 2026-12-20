@@ -1,4 +1,4 @@
-# Compare the NSIS payload, the directory build and all eight desktop runs.
+# Compare the NSIS payload, the directory build and all desktop runs.
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 $tool = Join-Path $root 'node_modules\electron-winstaller\vendor\7z-x64.exe'
@@ -6,7 +6,7 @@ $version = (Get-Content -LiteralPath (Join-Path $root 'package.json') -Raw -Enco
 $installer = Get-Item -LiteralPath (Join-Path $root "release\X-Builder-$version-win-x64.exe")
 $build = Join-Path $root 'release\win-unpacked\resources\app.asar'
 $expected = (Get-FileHash -LiteralPath $build -Algorithm SHA256).Hash
-$reports = @('w01','w02','w03','w04','w05','w06','w07','r1')
+$reports = @('w01','w02','w03','w04','w05','w06','w07','r1','w08-diagram','w08-data','projects')
 $count = 0
 foreach ($name in $reports) {
   $record = Get-Content -LiteralPath (Join-Path $root "reports\$name-win32.json") -Encoding UTF8 -Raw | ConvertFrom-Json

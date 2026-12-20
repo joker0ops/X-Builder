@@ -3,7 +3,7 @@ import { lstat, mkdir, open, readdir, readFile, rename, unlink } from 'node:fs/p
 import { isAbsolute, join } from 'node:path'
 import type { SourceFile } from './open'
 
-export type Recovery = {id:string,name:string,base:SourceFile|null,text:string,updated:number}
+export type Recovery = {id:string,name:string,base:SourceFile|null,text:string,updated:number,scope?:string}
 const digest=(s:string) => createHash('sha256').update(s).digest('hex')
 const uuid=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i
 const maxBytes=112*1024*1024
@@ -77,4 +77,3 @@ export class RecoveryStore {
     })
   }
 }
-

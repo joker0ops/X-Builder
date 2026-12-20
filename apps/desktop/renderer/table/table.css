@@ -16,6 +16,10 @@ html[data-theme=dark] .grid-editor {
 }
 .grid-modes,.grid-info { color:var(--muted); gap:8px; font-size:12px }
 .grid-modes { background:var(--paper) }
+.grid-template { margin-left:auto }
+.grid-rules { background:var(--paper); padding:8px 16px; border-bottom:1px solid var(--line);
+  max-height:25%; overflow:auto; user-select:text; line-height:1.65; overflow-wrap:anywhere }
+.grid-rules p { margin:0 0 4px; color:var(--muted) }
 .grid-editor button { padding:4px 8px; min-height:28px; min-width:28px }
 .grid-modes button,.grid-tools button {
   display:flex; align-items:center; justify-content:center; gap:5px; font-size:13px; flex:none;

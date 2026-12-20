@@ -1,0 +1,658 @@
+{
+  "date": "2026-12-20T05:54:33.069Z",
+  "os": "win32",
+  "release": "10.0.26100",
+  "arch": "x64",
+  "checks": [
+    "Four mixed tabs open in their native views and return from source without edits",
+    "TC-U01 visual canvas, grid, JSON and Markdown bounds and hit testing with sidebar on/off at 1x and 2x",
+    "Numeric tab shortcuts, scoped Delete, F2, Escape, Tab, comment command and four independent undo/redo stacks",
+    "Native New Window starts empty and owns its own new JSON document and save dialog",
+    "Second-window Open focuses the existing owner and preserves its single unsaved buffer",
+    "Closing the second native window leaves first-window editing and saving functional"
+  ],
+  "layouts": [
+    {
+      "width": 1024,
+      "height": 720,
+      "deviceScaleFactor": 1,
+      "sidebar": false,
+      "kind": "diagram",
+      "bounds": {
+        "x": 228,
+        "y": 169,
+        "width": 589,
+        "height": 483.5,
+        "reachable": true,
+        "fits": true
+      }
+    },
+    {
+      "width": 1024,
+      "height": 720,
+      "deviceScaleFactor": 1,
+      "sidebar": false,
+      "kind": "table",
+      "bounds": {
+        "x": 47,
+        "y": 241.5,
+        "width": 977,
+        "height": 447.5,
+        "reachable": true,
+        "fits": true
+      }
+    },
+    {
+      "width": 1024,
+      "height": 720,
+      "deviceScaleFactor": 1,
+      "sidebar": false,
+      "kind": "json",
+      "bounds": {
+        "x": 112,
+        "y": 164,
+        "width": 672,
+        "height": 525,
+        "reachable": true,
+        "fits": true
+      }
+    },
+    {
+      "width": 1024,
+      "height": 720,
+      "deviceScaleFactor": 1,
+      "sidebar": false,
+      "kind": "markdown",
+      "bounds": {
+        "x": 213.0859375,
+        "y": 139,
+        "width": 810.9140625,
+        "height": 550,
+        "reachable": true,
+        "fits": true
+      }
+    },
+    {
+      "width": 1024,
+      "height": 720,
+      "deviceScaleFactor": 1,
+      "sidebar": true,
+      "kind": "diagram",
+      "bounds": {
+        "x": 295,
+        "y": 169,
+        "width": 729,
+        "height": 483.5,
+        "reachable": true,
+        "fits": true
+      }
+    },
+    {
+      "width": 1024,
+      "height": 720,
+      "deviceScaleFactor": 1,
+      "sidebar": true,
+      "kind": "table",
+      "bounds": {
+        "x": 295,
+        "y": 241.5,
+        "width": 729,
+        "height": 447.5,
+        "reachable": true,
+        "fits": true
+      }
+    },
+    {
+      "width": 1024,
+      "height": 720,
+      "deviceScaleFactor": 1,
+      "sidebar": true,
+      "kind": "json",
+      "bounds": {
+        "x": 360,
+        "y": 164,
+        "width": 664,
+        "height": 357,
+        "reachable": true,
+        "fits": true
+      }
+    },
+    {
+      "width": 1024,
+      "height": 720,
+      "deviceScaleFactor": 1,
+      "sidebar": true,
+      "kind": "markdown",
+      "bounds": {
+        "x": 457,
+        "y": 139,
+        "width": 567,
+        "height": 550,
+        "reachable": true,
+        "fits": true
+      }
+    },
+    {
+      "width": 1280,
+      "height": 800,
+      "deviceScaleFactor": 1,
+      "sidebar": false,
+      "kind": "diagram",
+      "bounds": {
+        "x": 228,
+        "y": 169,
+        "width": 845,
+        "height": 563.5,
+        "reachable": true,
+        "fits": true
+      }
+    },
+    {
+      "width": 1280,
+      "height": 800,
+      "deviceScaleFactor": 1,
+      "sidebar": false,
+      "kind": "table",
+      "bounds": {
+        "x": 47,
+        "y": 241.5,
+        "width": 1233,
+        "height": 527.5,
+        "reachable": true,
+        "fits": true
+      }
+    },
+    {
+      "width": 1280,
+      "height": 800,
+      "deviceScaleFactor": 1,
+      "sidebar": false,
+      "kind": "json",
+      "bounds": {
+        "x": 112,
+        "y": 164,
+        "width": 872.0859375,
+        "height": 605,
+        "reachable": true,
+        "fits": true
+      }
+    },
+    {
+      "width": 1280,
+      "height": 800,
+      "deviceScaleFactor": 1,
+      "sidebar": false,
+      "kind": "markdown",
+      "bounds": {
+        "x": 256.609375,
+        "y": 139,
+        "width": 1023.390625,
+        "height": 630,
+        "reachable": true,
+        "fits": true
+      }
+    },
+    {
+      "width": 1280,
+      "height": 800,
+      "deviceScaleFactor": 1,
+      "sidebar": true,
+      "kind": "diagram",
+      "bounds": {
+        "x": 476,
+        "y": 169,
+        "width": 597,
+        "height": 563.5,
+        "reachable": true,
+        "fits": true
+      }
+    },
+    {
+      "width": 1280,
+      "height": 800,
+      "deviceScaleFactor": 1,
+      "sidebar": true,
+      "kind": "table",
+      "bounds": {
+        "x": 295,
+        "y": 241.5,
+        "width": 985,
+        "height": 527.5,
+        "reachable": true,
+        "fits": true
+      }
+    },
+    {
+      "width": 1280,
+      "height": 800,
+      "deviceScaleFactor": 1,
+      "sidebar": true,
+      "kind": "json",
+      "bounds": {
+        "x": 360,
+        "y": 164,
+        "width": 680,
+        "height": 605,
+        "reachable": true,
+        "fits": true
+      }
+    },
+    {
+      "width": 1280,
+      "height": 800,
+      "deviceScaleFactor": 1,
+      "sidebar": true,
+      "kind": "markdown",
+      "bounds": {
+        "x": 462.4453125,
+        "y": 139,
+        "width": 817.5546875,
+        "height": 630,
+        "reachable": true,
+        "fits": true
+      }
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "deviceScaleFactor": 1,
+      "sidebar": false,
+      "kind": "diagram",
+      "bounds": {
+        "x": 228,
+        "y": 169,
+        "width": 1005,
+        "height": 663.5,
+        "reachable": true,
+        "fits": true
+      }
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "deviceScaleFactor": 1,
+      "sidebar": false,
+      "kind": "table",
+      "bounds": {
+        "x": 47,
+        "y": 241.5,
+        "width": 1393,
+        "height": 627.5,
+        "reachable": true,
+        "fits": true
+      }
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "deviceScaleFactor": 1,
+      "sidebar": false,
+      "kind": "json",
+      "bounds": {
+        "x": 112,
+        "y": 164,
+        "width": 993.6875,
+        "height": 705,
+        "reachable": true,
+        "fits": true
+      }
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "deviceScaleFactor": 1,
+      "sidebar": false,
+      "kind": "markdown",
+      "bounds": {
+        "x": 273,
+        "y": 139,
+        "width": 1167,
+        "height": 730,
+        "reachable": true,
+        "fits": true
+      }
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "deviceScaleFactor": 1,
+      "sidebar": true,
+      "kind": "diagram",
+      "bounds": {
+        "x": 476,
+        "y": 169,
+        "width": 757,
+        "height": 663.5,
+        "reachable": true,
+        "fits": true
+      }
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "deviceScaleFactor": 1,
+      "sidebar": true,
+      "kind": "table",
+      "bounds": {
+        "x": 295,
+        "y": 241.5,
+        "width": 1145,
+        "height": 627.5,
+        "reachable": true,
+        "fits": true
+      }
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "deviceScaleFactor": 1,
+      "sidebar": true,
+      "kind": "json",
+      "bounds": {
+        "x": 360,
+        "y": 164,
+        "width": 805.203125,
+        "height": 705,
+        "reachable": true,
+        "fits": true
+      }
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "deviceScaleFactor": 1,
+      "sidebar": true,
+      "kind": "markdown",
+      "bounds": {
+        "x": 489.6484375,
+        "y": 139,
+        "width": 950.3515625,
+        "height": 730,
+        "reachable": true,
+        "fits": true
+      }
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "deviceScaleFactor": 1,
+      "sidebar": false,
+      "kind": "diagram",
+      "bounds": {
+        "x": 228,
+        "y": 169,
+        "width": 1485,
+        "height": 843.5,
+        "reachable": true,
+        "fits": true
+      }
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "deviceScaleFactor": 1,
+      "sidebar": false,
+      "kind": "table",
+      "bounds": {
+        "x": 47,
+        "y": 241.5,
+        "width": 1873,
+        "height": 807.5,
+        "reachable": true,
+        "fits": true
+      }
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "deviceScaleFactor": 1,
+      "sidebar": false,
+      "kind": "json",
+      "bounds": {
+        "x": 112,
+        "y": 164,
+        "width": 1448,
+        "height": 885,
+        "reachable": true,
+        "fits": true
+      }
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "deviceScaleFactor": 1,
+      "sidebar": false,
+      "kind": "markdown",
+      "bounds": {
+        "x": 273,
+        "y": 139,
+        "width": 1647,
+        "height": 910,
+        "reachable": true,
+        "fits": true
+      }
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "deviceScaleFactor": 1,
+      "sidebar": true,
+      "kind": "diagram",
+      "bounds": {
+        "x": 476,
+        "y": 169,
+        "width": 1237,
+        "height": 843.5,
+        "reachable": true,
+        "fits": true
+      }
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "deviceScaleFactor": 1,
+      "sidebar": true,
+      "kind": "table",
+      "bounds": {
+        "x": 295,
+        "y": 241.5,
+        "width": 1625,
+        "height": 807.5,
+        "reachable": true,
+        "fits": true
+      }
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "deviceScaleFactor": 1,
+      "sidebar": true,
+      "kind": "json",
+      "bounds": {
+        "x": 360,
+        "y": 164,
+        "width": 1200,
+        "height": 885,
+        "reachable": true,
+        "fits": true
+      }
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "deviceScaleFactor": 1,
+      "sidebar": true,
+      "kind": "markdown",
+      "bounds": {
+        "x": 521,
+        "y": 139,
+        "width": 1399,
+        "height": 910,
+        "reachable": true,
+        "fits": true
+      }
+    },
+    {
+      "width": 1024,
+      "height": 720,
+      "deviceScaleFactor": 2,
+      "sidebar": false,
+      "kind": "diagram",
+      "bounds": {
+        "x": 228,
+        "y": 169,
+        "width": 589,
+        "height": 483.5,
+        "reachable": true,
+        "fits": true
+      }
+    },
+    {
+      "width": 1024,
+      "height": 720,
+      "deviceScaleFactor": 2,
+      "sidebar": false,
+      "kind": "table",
+      "bounds": {
+        "x": 47,
+        "y": 241.5,
+        "width": 977,
+        "height": 447.5,
+        "reachable": true,
+        "fits": true
+      }
+    },
+    {
+      "width": 1024,
+      "height": 720,
+      "deviceScaleFactor": 2,
+      "sidebar": false,
+      "kind": "json",
+      "bounds": {
+        "x": 112,
+        "y": 164,
+        "width": 672,
+        "height": 525,
+        "reachable": true,
+        "fits": true
+      }
+    },
+    {
+      "width": 1024,
+      "height": 720,
+      "deviceScaleFactor": 2,
+      "sidebar": false,
+      "kind": "markdown",
+      "bounds": {
+        "x": 213.0859375,
+        "y": 139,
+        "width": 810.9140625,
+        "height": 550,
+        "reachable": true,
+        "fits": true
+      }
+    },
+    {
+      "width": 1024,
+      "height": 720,
+      "deviceScaleFactor": 2,
+      "sidebar": true,
+      "kind": "diagram",
+      "bounds": {
+        "x": 295,
+        "y": 169,
+        "width": 729,
+        "height": 483.5,
+        "reachable": true,
+        "fits": true
+      }
+    },
+    {
+      "width": 1024,
+      "height": 720,
+      "deviceScaleFactor": 2,
+      "sidebar": true,
+      "kind": "table",
+      "bounds": {
+        "x": 295,
+        "y": 241.5,
+        "width": 729,
+        "height": 447.5,
+        "reachable": true,
+        "fits": true
+      }
+    },
+    {
+      "width": 1024,
+      "height": 720,
+      "deviceScaleFactor": 2,
+      "sidebar": true,
+      "kind": "json",
+      "bounds": {
+        "x": 360,
+        "y": 164,
+        "width": 664,
+        "height": 357,
+        "reachable": true,
+        "fits": true
+      }
+    },
+    {
+      "width": 1024,
+      "height": 720,
+      "deviceScaleFactor": 2,
+      "sidebar": true,
+      "kind": "markdown",
+      "bounds": {
+        "x": 457,
+        "y": 139,
+        "width": 567,
+        "height": 550,
+        "reachable": true,
+        "fits": true
+      }
+    }
+  ],
+  "screenshots": [
+    "reports/r1-narrow-tree.png",
+    "reports/r1-mixed-diagram.png",
+    "reports/r1-mixed-table.png",
+    "reports/r1-mixed-json.png",
+    "reports/r1-mixed-markdown.png",
+    "reports/r1-second-window.png",
+    "reports/r1-owner.png"
+  ],
+  "errors": [],
+  "samples": [
+    {
+      "name": "交付流程.xdiagram",
+      "sha256": "830bf31e1f073d3be8c65a7fffd033b1a696bdf18992d5ac1633f855f60f2177"
+    },
+    {
+      "name": "出库订单.xtable",
+      "sha256": "8fd5e934d592711f9d2cd0d792e796dcca00f794fddff4e6f29ec9ee648c27ca"
+    },
+    {
+      "name": "配送数据.json",
+      "sha256": "cab8e2d4758040f3f0de7eec972d63611d486a270cb69406efc41770dcbf6b13"
+    },
+    {
+      "name": "交付说明.md",
+      "sha256": "b294d6f199cd9a2026d6f979d0d5db00bd2ea40b8e81f56451e7ba2a86d52280"
+    }
+  ],
+  "version": "0.5.0",
+  "electron": "45.8.1",
+  "appAsarSHA256": "f1a5eae05ce66e81f955a31bd38c4c602fa56bf322dbe8e8a71ba73f4d96d62b",
+  "dialogs": [
+    [
+      "save",
+      2
+    ],
+    [
+      "open",
+      2
+    ]
+  ],
+  "result": "passed"
+}

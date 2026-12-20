@@ -21,7 +21,7 @@ console.log('Original SHA-256 verified. All '+raw.length+' nonblank lines retain
 const indexFile='docs/traceability.md';
 const updateIndex=process.argv.includes('--write-index');
 const files=['README.md','docs/PRD.md','docs/editors.md','docs/development-plan.md','docs/agent-interface.md','docs/acceptance.md'];
-if(!updateIndex)files.push(indexFile);
+if(!updateIndex)files.push(indexFile,'docs/desktop-guide.md','docs/r2-diagram.md','docs/r2-data.md','docs/r2-project.md','docs/r2-policy.md','evidence/r2/README.md');
 let links=0,tables=0,examples=0;
 const jsonExamples=[];
 for(const name of files) {
@@ -148,4 +148,3 @@ const index=[
 if(updateIndex)fs.writeFileSync(path.join(root,indexFile),index);
 assert.equal(read(indexFile).replace(/\r\n/g,'\n'),index,'Run node checks/documents.cjs --write-index');
 console.log('Traceability index '+(updateIndex?'generated.':'verified.'));
-

@@ -9,6 +9,7 @@ import {
   type JsonDocument, type JsonNode, type Span,
 } from '../../../../packages/json/src/index'
 import { editLines, keyEdit } from '../../../../packages/json/src/edit'
+import { localSchema, validateSchema, type LocalSchema } from '../../../../packages/json/src/schema'
 import { Structure, label } from './Structure'
 import { Highlight } from './Highlight'
 import './json.css'
@@ -23,11 +24,14 @@ export default function JsonEditor({ input, text, active, tab, source, select, c
   const [offset, setOffset] = useState(0)
   const [pin, setPin] = useState<{ doc: JsonDocument, offset: number }>()
   const [limit, setLimit] = useState(200)
+  const [schema,setSchema] = useState<{name:string, compiled:LocalSchema}>()
+  const [expanded,setExpanded] = useState(true)
   const trail = useRef<HTMLElement>(null)
   const [, refresh] = useState(0)
   // During typing the textarea can be newer than a main-process snapshot.
   const value = active ? input.current?.value ?? text : ''
   const doc = useMemo(() => parseJson(value, jsonc), [value, jsonc])
+  const checked = useMemo(() => active && schema ? validateSchema(doc,schema.compiled) : undefined,[doc,schema,active])
   const path = useMemo(() => pathAt(doc.root, offset), [doc, offset])
   const line = indexAt(doc.lines, offset, n => n)
   const issue = doc.diagnostics[0]
@@ -62,6 +66,15 @@ export default function JsonEditor({ input, text, active, tab, source, select, c
   function current() {
     const now = input.current!.value
     return doc.source === now ? doc : parseJson(now, jsonc)
+  }
+  async function chooseSchema() {
+    try {
+      const chosen=await window.desktop.schema()
+      if (chosen) {
+        setSchema({name:chosen.name,compiled:localSchema(chosen.text)})
+        setExpanded(true)
+      }
+    } catch (error) {setMessage(String(error))}
   }
   function locate(span: Span, remember = false) {
     if (value !== input.current!.value) {
@@ -158,6 +171,8 @@ export default function JsonEditor({ input, text, active, tab, source, select, c
         <Copy size={15}/>复制路径
       </button>
       <button title={reason || '复制节点的原始值'} disabled={!doc.root} onClick={() => copy(false)}>复制值</button>
+      <button title="选择本地 JSON Schema，检查 2020-12 基础约束，不加载外部引用"
+        onClick={chooseSchema} aria-pressed={!!schema}>本地 Schema</button>
       <button className="json-toggle" aria-pressed={show} onClick={() => setShow(!show)}>
         <ListTree size={16}/>{issue ? '问题列表' : '结构树'}
       </button>
@@ -171,6 +186,19 @@ export default function JsonEditor({ input, text, active, tab, source, select, c
         <X size={16}/>
       </button>
     </div>}
+    {checked && schema && <section className="json-schema" aria-label="Schema 校验">
+      <div className="json-note">
+        <span title={schema.name}>Schema · {schema.name}</span>
+        {checked.notice && <span className="json-invalid" title={checked.notice}>{checked.notice}</span>}
+        {checked.diagnostics.length>0 ? <button aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>
+          {checked.diagnostics.length} 处 Schema 问题 {expanded?'收起':'展开'}
+        </button> : !checked.notice && <strong className="json-string">所选约束校验通过</strong>}
+        <button onClick={()=>setSchema(undefined)} aria-label="移除 Schema"><X size={15}/></button>
+      </div>
+      {expanded && checked.diagnostics.map((d,i)=><button key={i} className="json-diagnostic" onClick={()=>locate(d)}>
+        <span>第 {d.line} 行，第 {d.column} 列</span>{d.message}
+      </button>)}
+    </section>}
     <div className="json-context">
       {issue ? <button className="json-problem" onClick={() => { setShow(true); locate(issue) }}>
         <CircleAlert size={15}/><span>{doc.diagnostics.length} 处问题 · 第 {issue.line} 行，第 {issue.column} 列　{issue.message}</span>

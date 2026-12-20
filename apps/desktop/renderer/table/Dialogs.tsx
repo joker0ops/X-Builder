@@ -4,6 +4,7 @@ import {
   type Column, type Delimited, type Row, type Table,
 } from '../../../../packages/table/src'
 import type { EditorProps } from '../adapter'
+import { markdownTable } from '../../../../packages/markdown/src/table'
 
 export function Modal({ title, children, close }: { title:string, children:ReactNode, close:()=>void }) {
   const ref = useRef<HTMLDialogElement>(null)
@@ -59,7 +60,7 @@ export function ColumnDialog({ column, native, header, apply, close }: {
   </Modal>
 }
 
-type Extension = 'xtable'|'csv'|'tsv'
+type Extension = 'xtable'|'csv'|'tsv'|'md'
 export function ExportDialog({ table, rows, source, tab, exportFile, close }: {
   table:Table, rows:Row[], source?:Delimited, close:()=>void,
 } & Pick<EditorProps,'tab'|'exportFile'>) {
@@ -72,14 +73,17 @@ export function ExportDialog({ table, rows, source, tab, exportFile, close }: {
   const [error,setError]=useState('')
   const target=visible ? {...table,rows} : table
   const eol=tab.eol==='CRLF'?'\r\n':tab.eol==='CR'?'\r':'\n'
-  const out=ext==='xtable' ? undefined : exportDelimited(target,ext==='csv'?',':'\t',safe,header,eol)
+  const out=ext==='xtable'||ext==='md' ? undefined : exportDelimited(target,ext==='csv'?',':'\t',safe,header,eol)
+  const markdown=ext==='md'
+  const empty=markdown && !table.columns.length
   const constraints=table.columns.filter(c=>c.locked||c.type!=='text'||c.required||c.default!==undefined||c.length||c.enum)
   return <Modal title="导出表格" close={close}>
     <form onSubmit={async e=>{
       e.preventDefault()
       setBusy(true)
       try {
-        const data=out ? (bom?'\uFEFF':'')+out.text.replace(/\r\n|\n|\r/g,eol) : encodeNative(target)
+        const data=ext==='xtable' ? encodeNative(target) :
+          (bom?'\uFEFF':'')+(out?.text??markdownTable(target)).replace(/\r\n|\n|\r/g,eol)
         if (await exportFile(ext,data)) close()
         else setError('未导出。请检查目标文件或取消操作。')
       } catch (err) { setError(String(err)) }
@@ -88,22 +92,25 @@ export function ExportDialog({ table, rows, source, tab, exportFile, close }: {
       <label>导出格式<select value={ext} onChange={e=>setExt(e.target.value as Extension)}>
         <option value="xtable">原生表格 .xtable</option>
         <option value="csv">CSV · 逗号</option><option value="tsv">TSV · 制表符</option>
+        <option value="md">Markdown 表格 .md</option>
       </select></label>
       <label><input type="checkbox" checked={visible} onChange={e=>setVisible(e.target.checked)}/>仅可见行</label>
       <p>{target.rows.length} 行 · {visible?'按视图排序':'全部行按源顺序'} · 列按源顺序</p>
-      {out ? <>
-        <label><input type="checkbox" checked={header} onChange={e=>setHeader(e.target.checked)}/>包含列名</label>
+      {out || markdown ? <>
+        {!markdown && <label><input type="checkbox" checked={header} onChange={e=>setHeader(e.target.checked)}/>包含列名</label>}
         <label><input type="checkbox" checked={bom} onChange={e=>setBom(e.target.checked)}/>UTF-8 BOM</label>
         <p>文本格式无法保留行列 ID、列约束、引用关系、资源和视图设置。空缺与空串将合并。需要保留类型时请导出原生表格。</p>
         {!!constraints.length && <p>受影响的列 · {constraints.map(c=>c.name+'（'+types[c.type]+'）').join('、')}</p>}
-        <label><input type="checkbox" checked={safe} onChange={e=>setSafe(e.target.checked)}/>安全导出，给公式形文本添加单引号</label>
-        {!!out.differences.length && <>
+        {markdown && <p>包含列名，转义 Markdown 标记。换行和首尾空白写为数字字符引用。公式按原始文本保留。</p>}
+        {empty && <p role="alert">请先添加列。</p>}
+        {out && <label><input type="checkbox" checked={safe} onChange={e=>setSafe(e.target.checked)}/>安全导出，给公式形文本添加单引号</label>}
+        {!!out?.differences.length && <>
           <p className="grid-warning">{out.differences.length} 个公式形字段 · {safe?'将按下方差异修改副本':'保持原文，其他表格应用可能执行公式'}</p>
           <div className="grid-detail">{out.differences.join('\n')}</div>
         </>}
       </> : <p>保留列定义、原始字符串、空缺和行列 ID。CSV / TSV 的所有列按文本导入。</p>}
       {error && <p role="alert">{error}</p>}
-      <Actions close={close} label={busy?'导出中…':'导出'} disabled={busy}/>
+      <Actions close={close} label={busy?'导出中…':'导出'} disabled={busy || empty}/>
     </form>
   </Modal>
 }

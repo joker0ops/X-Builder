@@ -5,7 +5,8 @@ import {
 import { isAbsolute, join } from 'node:path'
 import { readFile } from 'node:fs/promises'
 import { launchPaths } from '../../../packages/documents/src/open'
-import { saveSource } from '../../../packages/documents/src/save'
+import { ProjectController } from './projects'
+import { reference,schema } from './references'
 import { RecoveryStore } from '../../../packages/documents/src/recovery'
 import { events, kinds, type FileKind } from '../shared'
 import { Desk, filters } from './desk'
@@ -45,8 +46,12 @@ function newHost(primary:boolean):Host {
       }
       return false
     },
-    save:saveSource,
-    remember:primary?session=>remember(stateFile(),session).catch(()=>desk.notify('保存窗口会话失败。')):undefined,
+    save:(path,text,base)=>projects.save(path,text,base),
+    beforeRefresh:file=>projects.check(file),
+    scope:file=>projects.scope(file),
+    stale:async(file,scope)=>projects.scope(file)!==scope||!await projects.check(file),
+    afterSave:file=>projects.afterSave(file),
+    remember:primary?session=>remember(stateFile(),projects.view?{files:[],active:null}:session).catch(()=>desk.notify('保存窗口会话失败。')):undefined,
     async pick(name,copy) {
       if(!win) return null
       const result=await dialog.showSaveDialog(win,{
@@ -72,9 +77,14 @@ function newHost(primary:boolean):Host {
     },
   })
 
+  const projects:ProjectController=new ProjectController(desk,()=>win,()=>Array.from(hosts,h=>h.desk),refresh)
+  void projects.init().then(()=>refresh())
+
   function refresh(metadataOnly=false) {
     if (!listening || !win || win.isDestroyed()) return
     const snapshot = desk.state()
+    snapshot.project=projects.view
+    snapshot.recent=projects.recent
     const tab = snapshot.tabs.find(t => t.id === snapshot.activeId)
     win.setTitle(tab ? (tab.dirty?'● ':'') + tab.name + ' — X-Builder' : 'X-Builder')
     if(metadataOnly) snapshot.text=''
@@ -115,6 +125,8 @@ function newHost(primary:boolean):Host {
         { label:'新建文档', submenu:kinds.filter(k=>k!=='any').map(kind=>({
           label:filters[kind].name,id:'file.new.'+kind,click:command("create-"+kind),
         }))},
+        { label:'新建项目…',id:'file.project.new',click:command('project-new') },
+        { label:'打开项目…',id:'file.project.open',click:command('project-open') },
         { label: '打开文件…', id: 'file.open', accelerator: 'CmdOrCtrl+O', click: () => void choose() },
         { label: '按类型打开', submenu: kinds.filter(k => k !== 'any').map(k => ({
           label: filters[k].name + '…', click: () => void choose(k),
@@ -174,6 +186,28 @@ function newHost(primary:boolean):Host {
       })
     }
     on(events.ready, () => { listening = true; editSequence=0; refresh() })
+    on(events.createDocument,value=>{
+      const v=value as {kind:FileKind,text:string}
+      if(v&&kinds.includes(v.kind)&&typeof v.text==='string'&&Buffer.byteLength(v.text)<=8*1024*1024)desk.newText(v.kind,v.text)
+    })
+    on(events.renameDocument,id=>{
+      if(typeof id==='string')void projects.rename(id).catch(e=>desk.notify(e.message))
+    })
+    for(const channel of [events.project,events.reference,events.schema]){
+      ipcMain.handle(channel,async(event,arg,src,open)=>{
+        if(!win||event.sender!==win.webContents||event.senderFrame!==win.webContents.mainFrame||
+          event.senderFrame.url!==home)return null
+        try{
+          if(channel===events.project)return await projects.request(arg)
+          if(channel===events.schema)return await schema(win)
+          if(typeof arg!=='string'||(src!==undefined&&typeof src!=='string'))return null
+          return await reference(win,desk,projects.current,arg,src,open===true)
+        }catch(e){
+          if(src===undefined||open)desk.notify((e as Error).message)
+          return null
+        }
+      })
+    }
     on(events.fresh,kind=>{if(kinds.includes(kind as FileKind))desk.newText(kind as FileKind)})
     for(const channel of [events.image,events.previewImage,events.exportFile,events.copyText]){
       ipcMain.handle(channel, async (event,id:string,arg:string,data:string|Uint8Array)=>{
@@ -262,6 +296,8 @@ function newHost(primary:boolean):Host {
     })
     win = view
     bindBridge(view)
+    const timer=setInterval(()=>void projects.poll(),5000)
+    timer.unref()
     function focus(){
       focused=host
       menus()
@@ -287,6 +323,8 @@ function newHost(primary:boolean):Host {
     view.on('closed', () => {
       win=null
       listening=false
+      clearInterval(timer)
+      projects.dispose()
       hosts.delete(host)
       desk.dispose()
       if(focused===host)focused=Array.from(hosts).at(-1)

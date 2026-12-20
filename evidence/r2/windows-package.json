@@ -1,0 +1,21 @@
+{
+  "file": "X-Builder-0.5.0-win-x64.exe",
+  "bytes": 121771534,
+  "installerSHA256": "720E512FFBDB4AED787598F574B0F6AE85AE413BBEDC6EBF1D142CADDFBE67BC",
+  "appAsarSHA256": "F1A5EAE05CE66E81F955A31BD38C4C602FA56BF322DBE8E8A71BA73F4D96D62B",
+  "matchingReports": [
+    "w01",
+    "w02",
+    "w03",
+    "w04",
+    "w05",
+    "w06",
+    "w07",
+    "r1",
+    "w08-diagram",
+    "w08-data",
+    "projects"
+  ],
+  "passedChecks": 72,
+  "installed": false
+}

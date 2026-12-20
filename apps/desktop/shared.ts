@@ -1,3 +1,4 @@
+import type {Request,ProjectView} from '../../packages/project/src/types'
 import type {Hit} from '../../packages/documents/src/find'
 export const kinds = ['diagram', 'markdown', 'json', 'table', 'any'] as const
 export type View = {start:number,end:number,top:number,left:number,source?:boolean}
@@ -20,6 +21,8 @@ export type TabInfo = {
 }
 
 export type DeskState = {
+  project?:ProjectView
+  recent?:{name:string,id:string,root:string}[]
   tabs: TabInfo[]
   activeId: string | null
   text: string
@@ -31,6 +34,11 @@ export type DeskState = {
 
 export type ImageChoice={src:string,alt:string,preview:string}
 export interface Desktop {
+  createDocument(kind:FileKind,text:string):void
+  renameDocument(id:string):void
+  schema():Promise<{name:string,text:string}|null>
+  reference(id:string,src?:string,open?:boolean):Promise<{src:string,text:string}|null>
+  project(request:Request):Promise<boolean>
   image(id:string,mode:'copy'|'relative'|'embed'):Promise<ImageChoice|null>
   previewImage(id:string,src:string):Promise<string|null>
   exportFile(id:string,ext:string,data:string|Uint8Array):Promise<boolean>
@@ -59,6 +67,7 @@ declare global {
 }
 
 export const events = {
+  createDocument:'desk:create',renameDocument:'desk:rename',schema:'desk:schema',reference:'desk:reference',project:'desk:project',
   image:'desk:image',previewImage:'desk:preview-image',exportFile:'desk:output',copyText:'desk:copy-text',
   ready: 'desk:ready', snapshot: 'desk:snapshot', open: 'desk:open',
   drop: 'desk:drop', activate: 'desk:activate', close: 'desk:close', dismiss: 'desk:dismiss',

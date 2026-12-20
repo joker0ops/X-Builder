@@ -3,13 +3,19 @@ import { flushSync } from 'react-dom'
 import {
   Bold, Braces, CheckSquare, Code, Columns2, CornerDownRight, Eye, FileDown, FilePenLine, Heading1, Heading2, Image,
   Italic, Link, List, ListOrdered, ListTree, Minus, PanelLeft, Plus, Quote, SquareCode, Strikethrough, Table2, Underline, X,
+  Paintbrush, Workflow, FileSymlink,
 } from 'lucide-react'
 import {
   commitField, compatibility, editField, insertBlock, insertLink, locate, parse, replace,
+  diagramLink, diagramPath, paintMarks, sampleMarks,
   task, toggleMark, visibleText, type Block, type Bounds, type Field, type Mark,
   type Patch, type Run,
 } from '../../../../packages/markdown/src'
 import type {EditorProps} from '../adapter'
+import { encodeNative } from '../../../../packages/table/src'
+import { nativeTable } from '../../../../packages/markdown/src/table'
+import type { parseMermaid } from '../../../../packages/markdown/src/mermaid'
+import { Diagram } from './Diagram'
 import { restoreSelection, selectedSource, visibleRange } from './selection'
 import './markdown.css'
 
@@ -20,7 +26,7 @@ const components=[
   ['title','一级标题',Heading1],['heading','二级标题',Heading2],['list','无序列表',List],
   ['ordered','有序列表',ListOrdered],['task','任务项',CheckSquare],['quote','引用',Quote],
   ['table','表格',Table2],['fence','代码块',SquareCode],['rule','分隔线',Minus],
-  ['link','链接',Link],['image','图片',Image],
+  ['link','链接',Link],['image','图片',Image],['mermaid','Mermaid',Workflow],['reference','图形引用',FileSymlink],
 ] as const
 const styles=[
   ['strong','粗体',Bold,'B'],['em','斜体',Italic,'I'],['u','下划线',Underline,'U'],
@@ -33,6 +39,9 @@ type Popup=
   | {kind:'image',range:Bounds,fromDrop?:boolean}
   | {kind:'export',data:ReturnType<typeof compatibility>}
   | {kind:'paste',range:Bounds,value:string}
+  | {kind:'reference',range:Bounds}
+  | {kind:'flow',flow:ReturnType<typeof parseMermaid>}
+  | {kind:'table',block:Block}
 const dragType='application/x-xbuilder-markdown'
 const keyName=navigator.platform.startsWith('Mac') ? '⌘' : 'Ctrl+'
 
@@ -91,6 +100,7 @@ export default function Markdown(props:EditorProps){
   const [popup,open]=useState<Popup|null>(null)
   const [message,notify]=useState('')
   const [pending,setPending]=useState<Mark[]>([])
+  const [brush,setBrush]=useState<Mark[]>()
   const [drop,setDrop]=useState<{i:number,before:boolean}>()
   const [version,refresh]=useState(0)
   const canvas=useRef<HTMLDivElement>(null)
@@ -138,6 +148,7 @@ export default function Markdown(props:EditorProps){
       composing.current=false
       if(popup)open(null)
       if(pending.length)setPending([])
+      if(brush){setBrush(undefined);notify('')}
       if(active && side===undefined)setSide(headings.length?'outline':'blocks')
     }
     if(!active || composing.current || popup)return
@@ -163,7 +174,7 @@ export default function Markdown(props:EditorProps){
   },[active,tab.generation,blocks,view,version,popup])
   useLayoutEffect(()=>{
     if(!active)return
-    const toSource=()=>{switchTo.current=null;setMode('source');setPending([])}
+    const toSource=()=>{switchTo.current=null;setMode('source');setPending([]);setBrush(undefined);notify('')}
     const protect=(e:Event)=>{
       if(readOnly || composing.current){e.stopImmediatePropagation();return}
       if(!visual)return
@@ -195,6 +206,7 @@ export default function Markdown(props:EditorProps){
   function changeMode(next:Mode,range=current()){
     if(composing.current)return
     setPending([])
+    if(brush){setBrush(undefined);notify('')}
     input.current!.setSelectionRange(range.start,range.end)
     if(next===view){if(!large)focusRange(range);return}
     switchTo.current={mode:next,range}
@@ -207,6 +219,7 @@ export default function Markdown(props:EditorProps){
     restore.current=visual
     refresh(n=>n+1)
     setPending([])
+    setBrush(undefined)
     notify('')
     if(source)props.select(patch.start,patch.end)
   }
@@ -231,17 +244,31 @@ export default function Markdown(props:EditorProps){
       } else apply(toggleMark(text,field,range,mark))
     } else apply(toggleMark(text,field,range,mark))
   }
+  function paint() {
+    if(!visual||composing.current)return
+    readSelection()
+    try {
+      if(brush) {
+        setBrush(undefined)
+        apply(paintMarks(text,blocks,current(),brush))
+      } else {
+        setBrush(sampleMarks(blocks,current()))
+        setPending([])
+        notify('已取样。拖选目标文字，或用键盘选中后再次点击格式刷。Esc 取消。')
+      }
+    } catch(error) { notify((error as Error).message) }
+  }
   function component(kind:Component, target?:Block, before=false, at?:Bounds) {
     if(readOnly || large || composing.current)return
     if(!target)readSelection()
     const range=at??current()
     const block=target??locate(blocks,range.start).block
-    if((kind==='link'||kind==='image') && block.kind!=='code' && block.fields.length) {
+    if((kind==='link'||kind==='image'||kind==='reference') && block.kind!=='code' && block.fields.length) {
       const field=locate(blocks,range.start).field
       const location=field && range.start>=field.start && range.end<=field.end?range:{start:block.fields[0].start,end:block.fields[0].start}
-      if(kind==='image')open({kind,range:location})
+      if(kind==='image'||kind==='reference')open({kind,range:location})
       else open({kind,label:text.slice(location.start,location.end),range:location,address:''})
-    } else if(kind==='image'||kind==='link')notify('请在普通文字或表格单元格中插入。')
+    } else if(kind==='image'||kind==='link'||kind==='reference')notify('请在普通文字或表格单元格中插入。')
     else if(target?.kind==='table' && at)notify('表格单元格只接受行内内容。')
     else apply(insertBlock(text,block,kind,before))
   }
@@ -374,6 +401,17 @@ export default function Markdown(props:EditorProps){
     const label=text.slice(run.link.start+1,text.indexOf('](',run.link.start))
     open({kind:'link',range:run.link,label,address:run.href??''})
   }
+  async function reference(range:Bounds,embed:boolean) {
+    open(null)
+    try {
+      const selected=await window.desktop.reference(tab.id)
+      if(selected)apply(diagramLink(text,range,selected.src,embed))
+    } catch(error) {notify(String(error))}
+  }
+  function openDiagram(src:string) {
+    open(null)
+    void window.desktop.reference(tab.id,src,true).catch(error=>notify(String(error)))
+  }
   const indices=useMemo(()=>new Map(fields.map((f,i)=>[f,i])),[fields])
   function body(block:Block,field:Field) {
     const index=indices.get(field)!
@@ -383,6 +421,10 @@ export default function Markdown(props:EditorProps){
         role={visual?'textbox':undefined} aria-label={visual?'正文 '+(index+1):undefined}
         suppressContentEditableWarning contentEditable={visual?'plaintext-only':false}
         spellCheck={false} onMouseDown={()=>setPending([])}
+        onMouseUp={e=>{
+          const range=brush && visibleRange(e.currentTarget)
+          if(range && range.end>range.start)paint()
+        }}
         onCompositionStart={()=>{composing.current=true}}
         onCompositionEnd={e=>{composing.current=false;inputField(e.currentTarget,block,field)}}
         onInput={e=>inputField(e.currentTarget,block,field)}
@@ -399,8 +441,14 @@ export default function Markdown(props:EditorProps){
             {styled(r)}
           </span>:<span key={j}>{styled(r)}</span>)}
       </div>
-      {images.map((r,j)=><Picture key={j} run={r} active={active} path={tab.path} preview={props.previewImage}
-        repair={readOnly?undefined:()=>open({kind:'image',range:r.link!})}/>)}
+      {images.map((r,j)=>{
+        const src=diagramPath(r.href!)
+        if(src && !tab.path)return <div key={j} className="md-picture">请先保存文档，再预览 {src}</div>
+        return src?<Diagram key={j} active={active} locate={()=>changeMode('source',r.link)}
+          request={{kind:'file',source:src,id:tab.id,open:()=>openDiagram(src)}}/>:
+          <Picture key={j} run={r} active={active} path={tab.path} preview={props.previewImage}
+            repair={readOnly?undefined:()=>open({kind:'image',range:r.link!})}/>
+      })}
     </>
   }
   function render(block:Block,i:number) {
@@ -412,9 +460,12 @@ export default function Markdown(props:EditorProps){
         const Cell=row===0?'th':'td'
         return <tr key={row}>{parts.slice(row*columns,(row+1)*columns).map((f,n)=><Cell key={n}>{body(block,f)}</Cell>)}</tr>
       })
-      content=<><div className="md-table-scroll"><table><thead>{rows[0]}</thead><tbody>{rows.slice(1)}</tbody></table></div>{exit}</>
+      content=<><div className="md-table-scroll"><table><thead>{rows[0]}</thead><tbody>{rows.slice(1)}</tbody></table></div>
+        <button className="md-transfer" onClick={()=>open({kind:'table',block})}>转为原生表格</button>{exit}</>
     } else if(kind==='code') {
-      content=<><div className="md-code-title">{block.language||'代码'}{exit}</div>{body(block,parts[0])}</>
+      content=<><div className="md-code-title">{block.language||'代码'}{exit}</div>{body(block,parts[0])}
+        {block.language?.toLowerCase()==='mermaid' && <Diagram active={active} locate={()=>changeMode('source',parts[0])}
+          request={{kind:'flow',source:parts[0].value,convert:flow=>open({kind:'flow',flow})}}/>}</>
     } else if(kind==='rule')content=<hr/>
     else if(kind==='raw')content=<><div className="md-code-title">保留原文
       <button onClick={()=>changeMode('source',block)}>转到源码</button></div>
@@ -454,6 +505,37 @@ export default function Markdown(props:EditorProps){
     if(!popup)return null
     const close=()=>open(null)
     const cancel=<button type="button" onClick={close}>取消</button>
+    if(popup.kind==='reference')return <Modal close={close} title="插入图形引用">
+      <p>{tab.path?'选择项目内或当前目录及其子目录中的 .xdiagram 文件。链接保存相对路径，嵌入预览显示第一页。':'请先保存文档，再插入图形引用。'}</p>
+      <div className="md-buttons">{cancel}
+        {tab.path && <><button onClick={()=>reference(popup.range,false)}>插入链接</button>
+          <button className="md-action" onClick={()=>reference(popup.range,true)}>嵌入预览</button></>}
+      </div>
+    </Modal>
+    if(popup.kind==='flow'){
+      const {diagram,direction,losses}=popup.flow
+      const {nodes,edges}=diagram.pages[0]
+      return <Modal close={close} title="转换 Mermaid 流程图">
+        <p>{nodes.length} 个节点 · {edges.length} 条连线 · 方向 {direction}</p>
+        {losses.map(line=><p key={line}>{line}</p>)}
+        <div className="md-buttons">{cancel}
+          <button className="md-action" onClick={()=>{
+            // The shared commit guard refuses tab changes while a modal is open.
+            flushSync(close)
+            window.desktop.createDocument('diagram',JSON.stringify(diagram,null,2)+'\n')
+          }}>新建原生图</button>
+        </div>
+      </Modal>
+    }
+    if(popup.kind==='table')return <Modal close={close} title="转为原生表格">
+      <p>首行作为列名。仅复制显示文字，按文本保留编号并解码数字字符引用。行内样式、链接地址和图像会丢失。原 Markdown 保持不变。</p>
+      <div className="md-buttons">{cancel}
+        <button className="md-action" onClick={()=>{
+          flushSync(close)
+          window.desktop.createDocument('table',encodeNative(nativeTable(popup.block)))
+        }}>新建原生表格</button>
+      </div>
+    </Modal>
     if(popup.kind==='export')return <Modal close={close} title="导出 Markdown 副本">
       {popup.data.labels.length>0?<><p>只保留文字会移除以下 {popup.data.labels.length} 处下划线。</p>
         <ul>{popup.data.labels.map((value,i)=><li key={i}><u>{value}</u></li>)}</ul></>:<p>文档没有使用下划线扩展。</p>}
@@ -475,6 +557,7 @@ export default function Markdown(props:EditorProps){
           <button className="md-action" data-md-image-mode="copy" onClick={()=>void choose('copy',popup.range)}>复制到 assets</button></>}
       </div></Modal>
     const locked=readOnly||view==='split' && !!popup.address
+    const diagram=diagramPath(popup.address)
     return <Modal close={close} title={locked?'查看链接':popup.address?'编辑链接':'插入链接'}>
       <form onSubmit={e=>{
         e.preventDefault()
@@ -489,6 +572,7 @@ export default function Markdown(props:EditorProps){
         <label>地址<input name="href" readOnly={locked} required defaultValue={popup.address} placeholder="相对路径或网址"/></label>
         <p>地址仅作为文档内容保存，预览不会访问链接。</p>
         <div className="md-buttons">{cancel}
+          {diagram && <button type="button" onClick={()=>openDiagram(diagram)}>打开原图</button>}
           {popup.address && <button type="button" onClick={async()=>{
             const copied=await window.desktop.copyText(popup.address)
             close()
@@ -502,11 +586,13 @@ export default function Markdown(props:EditorProps){
 
   return <section className="md-editor" aria-label="Markdown 文档"
     onDragEnd={()=>setDrop(undefined)}
-    onKeyDown={e=>{if(e.key==='Escape' && !e.nativeEvent.isComposing){setPending([]);notify('')}}}>
+    onKeyDown={e=>{if(e.key==='Escape' && !e.nativeEvent.isComposing){setPending([]);setBrush(undefined);notify('')}}}>
     <div className="md-tools" role="toolbar" aria-label="Markdown 工具">
       <button title="切换侧栏" aria-label="切换侧栏" aria-pressed={!!side} disabled={large}
         onClick={()=>setSide(side?null:'outline')}><PanelLeft size={17}/></button>
       <div className="md-divider"/>
+      <button title="格式刷" aria-label="格式刷" disabled={!visual} aria-pressed={!!brush}
+        onMouseDown={e=>e.preventDefault()} onClick={paint}><Paintbrush size={16}/></button>
       {styles.map(([id,label,Icon,key])=><button key={id} title={label+' ('+keyName+key+')'} aria-label={label}
         data-md-style={id} aria-pressed={pending.includes(id)} disabled={readOnly || large}
         onMouseDown={e=>e.preventDefault()} onClick={()=>format(id)}><Icon size={16}/></button>)}
@@ -521,7 +607,7 @@ export default function Markdown(props:EditorProps){
       </div>
     </div>
     {(large||message) && <div className="md-message" role="status">{large?'长文档使用源码编辑，保留全部内容。':message}
-      {!large && <button aria-label="关闭提示" onClick={()=>notify('')}><X size={15}/></button>}</div>}
+      {!large && <button aria-label="关闭提示" onClick={()=>{setBrush(undefined);notify('')}}><X size={15}/></button>}</div>}
     <div className="md-panes">
       {side && !large && view!=='source' && <aside className="md-side">
         <div className="md-switch">

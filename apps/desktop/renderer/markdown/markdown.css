@@ -73,7 +73,7 @@ html[data-theme=dark] .md-editor {
 .md-page code {background:var(--paper);border-radius:4px;padding:2px 4px;font-size:.9em}
 .md-code,.md-raw {padding:6px 14px 12px;border-radius:7px;background:var(--paper);margin:8px 0}
 .md-code-title {font-size:12px;line-height:28px;color:var(--muted);user-select:none;margin-bottom:4px;justify-content:space-between}
-.md-code-title button,.md-exit,.md-picture button {padding:0 6px;font-size:12px;color:var(--md-ink)}
+.md-code-title button,.md-exit,.md-transfer,.md-picture button {padding:0 6px;font-size:12px;color:var(--md-ink)}
 .md-code .md-field,.md-raw pre,.md-dialog pre {
   font:14px/1.65 Consolas,"Microsoft YaHei UI",monospace;white-space:pre-wrap;overflow-wrap:anywhere;padding:0
 }
@@ -87,6 +87,11 @@ html[data-theme=dark] .md-editor {
 .md-table .md-field:focus:empty::before,.md-code .md-field:focus:empty::before {content:none}
 .md-picture {font-size:13px;color:var(--muted);margin:8px 0;overflow-wrap:anywhere}
 .md-picture img {max-width:100%;max-height:55vh;display:block;margin-bottom:6px;border-radius:6px}
+.md-diagram {border:1px solid var(--line);background:var(--md-surface);border-radius:6px;margin:10px 0;overflow:hidden}
+.md-diagram svg {display:block;margin:auto}
+.md-diagram>div {display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:4px 8px;color:var(--muted);font-size:12px}
+.md-diagram button {padding-inline:8px;color:var(--md-ink);white-space:normal;text-align:left}
+.md-item .md-diagram,.md-task .md-diagram {grid-column:2}
 .md-dialog {width:min(420px,95%);background:var(--md-surface);color:inherit;border:1px solid var(--line);border-radius:12px;padding:22px;box-shadow:0 12px 40px #1b274924}
 .md-dialog::backdrop {background:#19233e55}
 .md-dialog h2 {font-size:17px}

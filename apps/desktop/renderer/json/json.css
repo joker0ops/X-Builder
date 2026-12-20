@@ -122,6 +122,13 @@ html[data-theme=dark] .json-editor {
   overflow-wrap: anywhere;
 }
 .json-diagnostic span { display: block; font-size: 12px; color: var(--json-error); }
+.json-schema { max-height:28%; overflow:auto; background:var(--paper); border-bottom:1px solid var(--line) }
+.json-schema .json-note { position:sticky; top:0; gap:10px }
+.json-schema .json-note span { flex:0 1 auto }
+.json-schema .json-note .json-invalid { white-space:normal; overflow-wrap:anywhere; text-decoration:none }
+.json-schema .json-note button:first-of-type { margin-left:auto; flex:none }
+.json-schema .json-diagnostic { padding:4px 12px; display:flex }
+.json-schema .json-diagnostic span { flex:none; margin-right:12px }
 @container (max-width: 920px) {
   .json-work { flex-direction: column; }
   .json-panel { flex-basis: 32%; border-left: none; border-top: 1px solid var(--line); }
