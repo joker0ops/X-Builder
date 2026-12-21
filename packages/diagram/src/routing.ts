@@ -2,6 +2,9 @@ import {anchor,container,type Point,type End,type Edge,type Shape,type Box} from
 
 const dist=(a:Point,b:Point)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y)
 function intersect(a:Point,b:Point,r:Box){
+  // Axis-aligned legs only need overlap with the open, padded rectangle.
+  if(a.x===b.x)return a.x>r.x-8&&a.x<r.x+r.w+8&&Math.max(a.y,b.y)>r.y-8&&Math.min(a.y,b.y)<r.y+r.h+8
+  if(a.y===b.y)return a.y>r.y-8&&a.y<r.y+r.h+8&&Math.max(a.x,b.x)>r.x-8&&Math.min(a.x,b.x)<r.x+r.w+8
   // Intersect the open, padded obstacle with the segment, including diagonal manual legs.
   let lo=0,hi=1
   for(const k of ['x','y'] as const){
@@ -61,15 +64,23 @@ function detour(s:Point,t:Point,boxes:Box[]){
     }
   }
 }
+// Share one obstacle list for the entire visible page. Rebuild it for each
+// geometry change so a moved obstacle can also change unrelated connections.
+export function pageRouter(nodes:Map<string,Shape>){
+  const boxes=[...nodes.values()].filter(n=>!container(n)&&n.kind!=='lifeline')
+  return (edge:Edge)=>solve(edge,nodes,boxes)
+}
 export function routeInfo(edge:Edge,nodes:Map<string,Shape>){
+  return pageRouter(nodes)(edge)
+}
+function solve(edge:Edge,nodes:Map<string,Shape>,boxes:Shape[]){
   const endpoint=(e:End)=>e.node?anchor(nodes.get(e.node)!,e.port):e.point!
   const a=endpoint(edge.from),b=endpoint(edge.to)
   const first=nodes.get(edge.from.node),last=nodes.get(edge.to.node)
-  const boxes=[...nodes.values()].filter(n=>!container(n)&&n.kind!=='lifeline')
-  const others=boxes.filter(n=>n!==first&&n!==last)
+  const other=(n:Shape)=>n!==first&&n!==last
   if(edge.points?.length){
     const path=[a,...edge.points,b]
-    return {path,blocked:path.some((q,i)=>i>0&&others.some(r=>intersect(path[i-1],q,r)))}
+    return {path,blocked:path.some((q,i)=>i>0&&boxes.some(r=>other(r)&&intersect(path[i-1],q,r)))}
   }
   if(first&&last&&first.kind==='lifeline'&&last.kind==='lifeline'){
     const y=edge.level??first.y+96
@@ -86,7 +97,11 @@ export function routeInfo(edge:Edge,nodes:Map<string,Shape>){
     y:p.y+(e.port==='top'?-14:e.port==='bottom'?14:0)
   }:p
   const s=exit(a,edge.from),t=exit(b,edge.to)
-  const trapped=others.some(n=>intersect(a,s,n)||intersect(t,b,n))
+  // The first candidate is already optimal for a clear, monotone straight
+  // run. End shapes only obstruct the middle leg, never their own port exits.
+  if((s.x===t.x||s.y===t.y)&&simplify([a,s,t,b]).length===2&&
+    !boxes.some(n=>other(n)?intersect(a,b,n):intersect(s,t,n)))return {path:[a,b],blocked:false}
+  const trapped=boxes.some(n=>other(n)&&(intersect(a,s,n)||intersect(t,b,n)))
   const candidates:Point[][]=[[{x:s.x,y:t.y}],[{x:t.x,y:s.y}]]
   function viaX(x:number){candidates.push([{x,y:s.y},{x,y:t.y}])}
   function viaY(y:number){candidates.push([{x:s.x,y},{x:t.x,y}])}

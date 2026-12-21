@@ -1,5 +1,5 @@
-import {route} from './routing'
-export {route,routeInfo,linePath} from './routing'
+import {pageRouter} from './routing'
+export {route,routeInfo,pageRouter,linePath} from './routing'
 export const ports=['left','right','top','bottom'] as const
 export type Port=typeof ports[number]
 export type Point={x:number,y:number}
@@ -120,10 +120,10 @@ export function inBox(n:Box,a:Point,b:Point){
     n.x<=r.x+r.w&&n.y<=r.y+r.h&&n.x+n.w>=r.x&&n.y+n.h>=r.y
 }
 export function bounds(page:Page,selection?:string[]):Box{
-  const map=new Map(page.nodes.map(n=>[n.id,n]))
+  const solve=pageRouter(new Map(page.nodes.map(n=>[n.id,n])))
   const boxes:Box[]=page.nodes.filter(n=>!selection||selection.includes(n.id))
   for(const e of page.edges)if(!selection||selection.includes(e.id)){
-    for(const p of route(e,map))boxes.push({...p,w:0,h:0})
+    for(const p of solve(e).path)boxes.push({...p,w:0,h:0})
   }
   if(!boxes.length)return {x:0,y:0,w:800,h:500}
   let x=Infinity,y=Infinity,right=-Infinity,bottom=-Infinity

@@ -32,7 +32,7 @@ function restoreEndings(text:string,base:SourceFile|null){
   return next.join('')
 }
 
-function encode(input:string,base:SourceFile|null){
+export function encode(input:string,base:SourceFile|null){
   if(!input.isWellFormed() || /[\x00-\x08\x0b\x0e-\x1f\x7f]/.test(input))
     throw Error('文本包含无效字符，无法安全保存。')
   if(Buffer.byteLength(input)>maxBytes)throw Error('当前保存上限为 8 MiB。')
@@ -100,4 +100,3 @@ export async function saveSource(target:string,text:string,base:SourceFile|null,
     if(staged)await unlink(temp).catch(()=>{})
   }
 }
-

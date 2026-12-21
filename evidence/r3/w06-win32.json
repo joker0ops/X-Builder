@@ -1,0 +1,32 @@
+{
+  "date": "2026-12-21T22:51:29.440Z",
+  "os": "win32",
+  "release": "10.0.26100",
+  "arch": "x64",
+  "checks": [
+    "TC-J01 strict Save As JSONC, original preserved, mixed comments, undo twice, URL and trailing commas",
+    "TC-J02 assisted typing and Tab, diagnostics and offsets, cancel then save incomplete source",
+    "TC-J03 token precision, comments, compact and pretty as separate transactions, all duplicate locations",
+    "TC-J04 escaped, empty and root JSON Pointers, breadcrumbs, fold and verify after reorder",
+    "JSON structure + project tree layout at 1x and 2x; dark theme"
+  ],
+  "errors": [],
+  "layouts": [
+    {
+      "width": 1280,
+      "height": 800,
+      "deviceScaleFactor": 1,
+      "sourceWidth": 680.3999938964844
+    },
+    {
+      "width": 1024,
+      "height": 720,
+      "deviceScaleFactor": 2,
+      "sourceWidth": 664.3999938964844
+    }
+  ],
+  "version": "0.6.0",
+  "electron": "45.8.1",
+  "appAsarSHA256": "863a2608e8375f333e442adfa8cb880475c5c54db631a754afb2772a07a230be",
+  "result": "passed"
+}

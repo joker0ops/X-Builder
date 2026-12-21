@@ -1,9 +1,9 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { memo, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { EditorProps } from '../adapter'
 import { indexAt, type JsonDocument } from '../../../../packages/json/src/index'
 
 /** Only paint visible lines. The textarea retains selection, caret and scrolling. */
-export function Highlight({ input, doc, offset }: Pick<EditorProps, 'input'> & { doc: JsonDocument, offset: number }) {
+export const Highlight = memo(function Highlight({ input, doc, offset }: Pick<EditorProps, 'input'> & { doc: JsonDocument, offset: number }) {
   const layer = useRef<HTMLPreElement>(null)
   const [range, setRange] = useState([0, 80])
   useLayoutEffect(() => {
@@ -51,8 +51,10 @@ export function Highlight({ input, doc, offset }: Pick<EditorProps, 'input'> & {
     const pair = bracket?.match !== undefined && (start === bracket.start || start === bracket.match)
     const style = pair ? 'json-match' : kind.length > 1 ? 'json-' + kind : undefined
     const raw = source.slice(Math.max(from, start), Math.min(end, to))
-    spans.push(style ? <span className={style} key={start}>{raw}</span> : raw)
+    // A character inserted above the viewport shifts all subsequent offsets.
+    // Keep their spans mounted while the token sequence is unchanged.
+    spans.push(style ? <span className={style} key={i}>{raw}</span> : raw)
     pos = end
   }
   return <pre ref={layer} aria-hidden="true" className="json-highlight">{spans}{source.slice(pos, to)}</pre>
-}
+})

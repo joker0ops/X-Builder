@@ -1,0 +1,74 @@
+{
+  "date": "2026-12-21T22:52:09.861Z",
+  "os": "win32",
+  "release": "10.0.26100",
+  "arch": "x64",
+  "node": "v24.19.0",
+  "clientMode": "Codex CLI app-server, ephemeral local threads",
+  "modelTurns": 0,
+  "simulated": [
+    "native file pickers",
+    "desktop pairing confirmations",
+    "delayed first proposal receipt"
+  ],
+  "clients": [
+    {
+      "executable": "codex-cli 0.177.4",
+      "name": "codex-mcp-client",
+      "version": "0.177.4",
+      "tools": [
+        "xb_capabilities",
+        "xb_project_select",
+        "xb_context",
+        "xb_inventory",
+        "xb_document_read",
+        "xb_find",
+        "xb_links",
+        "xb_propose",
+        "xb_proposal_status"
+      ]
+    },
+    {
+      "executable": "codex-cli 0.177.4",
+      "name": "codex-mcp-client",
+      "version": "0.177.4",
+      "tools": [
+        "xb_capabilities",
+        "xb_project_select",
+        "xb_context",
+        "xb_inventory",
+        "xb_document_read",
+        "xb_find",
+        "xb_links",
+        "xb_propose",
+        "xb_proposal_status"
+      ]
+    }
+  ],
+  "checks": [
+    "Packaged Electron opens a temporary project and publishes a private MCP stdio configuration",
+    "TC-A09 Codex CLI app-server, ephemeral local threads verify pairing codes, scoped reads and explicit grants",
+    "TC-A09 two clients submit competing edits, retry after a simulated receipt timeout and cannot read each other’s proposal",
+    "TC-A07 desktop review applies one edit to the buffer, marks the second stale and undoes without disk changes",
+    "TC-A07 a new explicit grant permits a staged spec and glossary term, with client status and idempotent retry after save",
+    "TC-S04 revocation is scoped to one client, policy changes halt the remaining grant and stopping closes the bridge"
+  ],
+  "errors": [],
+  "version": "0.6.0",
+  "electron": "45.8.1",
+  "appAsarSHA256": "863a2608e8375f333e442adfa8cb880475c5c54db631a754afb2772a07a230be",
+  "diagramSHA256": "edcc319921c90603ea6ba163661cf0f600a1c0ccd3a672f1b082715ce6d897b5",
+  "adapterSHA256": "6757cbe23e0420031bb46db57b66a7253a41aeaedb9dc0f2ccb8da2a7fa8c870",
+  "status": {
+    "first": [
+      "pending",
+      "applied",
+      "undone"
+    ],
+    "second": [
+      "pending",
+      "stale"
+    ]
+  },
+  "result": "passed"
+}

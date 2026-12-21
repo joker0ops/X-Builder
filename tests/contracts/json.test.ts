@@ -4,6 +4,7 @@ import {
   formatJson, parseJson, pathAt, pointer, revalidatePath,
 } from '../../packages/json/src/index'
 import { editLines, keyEdit } from '../../packages/json/src/edit'
+import { updateJson } from '../../packages/json/src/incremental'
 
 test('TC-J01 strict scanner distinguishes JSONC from strings and rejects trailing commas', () => {
   const source = '{"s":"https://host//x/*a*/\\"","path":"C:\\\\","😀":true}'
@@ -108,4 +109,44 @@ test('TC-J04 RFC 6901, source ranges, array reorder and ambiguous paths', () => 
   assert.equal(revalidatePath(doc, at, parseJson('{"a/b~c":[1,1]}')), undefined)
   assert.equal(revalidatePath(doc, at, parseJson('{"a/b~c":[2]}')), undefined)
   assert.equal(revalidatePath(parseJson('[1,1]'), 1, parseJson('[1]')), undefined)
+})
+
+test('incremental value edits preserve brackets, paths, UTF-16 positions and pinned snapshots', () => {
+  const original = '/* pre */ {\r\n"rows":[{"id":1,"s":"a"},{"id":2,"s":"b"}],\r\n"n":1.2300e-4}'
+  const pinned = parseJson(original, true)
+  let doc = pinned
+  for (const [before, after] of [['a', '名称🐈'], ['名称🐈', '\\u002F'], ['\\u002F', 'x'],
+    ['1.2300e-4', '-9007199254740993'], ['"b"', '"c"'], ['"c"', '""']]) {
+    const start = doc.source.indexOf(before)
+    const source = doc.source.replace(before, after)
+    const previous = doc
+    doc = updateJson(previous, source, start + after.length, true)
+    assert.deepEqual(doc, parseJson(source, true))
+    assert.ok(doc.root)
+    assert.equal(doc.tokens[0], previous.tokens[0], 'untouched comment is shared')
+    assert.deepEqual(pinned, parseJson(original, true))
+    const value = doc.source.indexOf('"n"')
+    assert.equal(pointer(pathAt(doc.root, value)), '/n')
+  }
+  assert.equal(revalidatePath(pinned, original.indexOf('1.2300'), doc)?.name, 'n')
+})
+
+test('JSON incremental editing falls back for changed keys, invalid tokens and unrelated edits', () => {
+  const original = '{"k":"text","n":42}'
+  const before = parseJson(original)
+  for (const [source, caret] of [
+    ['{"n":"text","n":42}', 3], ['{"k":"\\qtext","n":42}', 8],
+    ['{"k":"text","n":01}', 18], ['{"k":"text","n":4e}', 18],
+    ['{"k":"new","n":43}', 9], ['{"k":"x","y":"z","n":42}', 15],
+    ['{"k":"a\nb","n":42}', 7], ['{"k":"x","n":42}', 0],
+    ['{"k":"x","n":42,}', 7], ['{"k":"text","n":4 }', 17],
+    ['{"k":"text","n":[4,2]}', 21], ['{"k":"text","n":null}', 20],
+  ] as const) {
+    assert.deepEqual(updateJson(before, source, caret), parseJson(source))
+  }
+  assert.deepEqual(updateJson(parseJson('{"k":"te'), original, 8), before)
+  const deep = '['.repeat(12000) + '"s"' + ']'.repeat(12000)
+  const updated = updateJson(parseJson(deep), deep.replace('s', 'edited'), 12007)
+  assert.equal(updated.root?.end, deep.length + 5)
+  assert.equal(updated.tokens[0].match, deep.length + 4)
 })

@@ -10,7 +10,10 @@ const desktop: Desktop = {
   subscribe(listener) {
     const receive = (_event: Electron.IpcRendererEvent, state: DeskState, ack:number, metadataOnly:boolean) => {
       const current = state.activeId ? pending.get(state.activeId) : null
-      if (metadataOnly && last?.activeId === state.activeId && last) state.text = last.text
+      if(metadataOnly&&last){
+        state.project=last.project
+        if(last.activeId===state.activeId)state.text=last.text
+      }
       if (current && current.seq > ack) state.text = current.text
       for (const [id,item] of pending) if (item.seq <= ack) pending.delete(id)
       last = state
@@ -26,6 +29,7 @@ const desktop: Desktop = {
   tabMenu: id => ipcRenderer.send(events.tabMenu,id),
   dismiss: () => ipcRenderer.send(events.dismiss),
   newText: (kind='any') => {if(commit())ipcRenderer.send(events.fresh,kind)},
+  agent:(action,data={})=>action==='view'||commit()?ipcRenderer.invoke(events.agent,action,data):Promise.resolve({ok:false,error:'请先完成当前编辑。'}),
   schema:()=>ipcRenderer.invoke(events.schema),
   reference:(id,src,open)=>ipcRenderer.invoke(events.reference,id,src,open),
   project:request=>commit()?ipcRenderer.invoke(events.project,request):Promise.resolve(false),

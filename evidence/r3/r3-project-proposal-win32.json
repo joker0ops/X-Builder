@@ -1,0 +1,55 @@
+{
+  "date": "2026-12-21T22:53:14.271Z",
+  "os": "win32",
+  "arch": "x64",
+  "release": "10.0.26100",
+  "source": "Offline synthetic client. Temporary project, scripted native pickers and confirmations.",
+  "checks": [
+    "TC-A09 two complete Markdown documents exported offline with only link.propose authorized",
+    "TC-A07 link proposal waits for review and application only stages the relationship",
+    "TC-A07 explicit save creates exactly one manual dependency in links, graph and project view",
+    "TC-A07 undo preserves disk until saved, then restores both metadata files and leaves the two source files byte-identical"
+  ],
+  "errors": [],
+  "states": [
+    {
+      "status": "pending",
+      "onDisk": "absent",
+      "links": 0,
+      "linksSHA256": "688ff4cf5e2043ee8267a210ae9026c1769f31d1636919d65d57416d273a0631",
+      "graphSHA256": "8f991eee07a665766d6ba01ba7c810f6f9a2053457ce3191a94253daf647b94a"
+    },
+    {
+      "status": "applied",
+      "onDisk": "absent",
+      "links": 0,
+      "linksSHA256": "688ff4cf5e2043ee8267a210ae9026c1769f31d1636919d65d57416d273a0631",
+      "graphSHA256": "8f991eee07a665766d6ba01ba7c810f6f9a2053457ce3191a94253daf647b94a"
+    },
+    {
+      "status": "saved",
+      "onDisk": "present",
+      "links": 1,
+      "linksSHA256": "96707e8d007ac50419034b80551c0d565dd9c248b2627a668fa85548d58d51cb",
+      "graphSHA256": "a51395a5e198a600f742f73769911b2c285b27d80cceebbd5e610871c9a529fd"
+    },
+    {
+      "status": "undone",
+      "onDisk": "present",
+      "links": 1,
+      "linksSHA256": "96707e8d007ac50419034b80551c0d565dd9c248b2627a668fa85548d58d51cb",
+      "graphSHA256": "a51395a5e198a600f742f73769911b2c285b27d80cceebbd5e610871c9a529fd"
+    },
+    {
+      "status": "undone",
+      "onDisk": "absent",
+      "links": 0,
+      "linksSHA256": "688ff4cf5e2043ee8267a210ae9026c1769f31d1636919d65d57416d273a0631",
+      "graphSHA256": "8f991eee07a665766d6ba01ba7c810f6f9a2053457ce3191a94253daf647b94a"
+    }
+  ],
+  "version": "0.6.0",
+  "electron": "45.8.1",
+  "appAsarSHA256": "863a2608e8375f333e442adfa8cb880475c5c54db631a754afb2772a07a230be",
+  "result": "passed"
+}

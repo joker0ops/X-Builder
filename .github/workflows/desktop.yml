@@ -64,7 +64,16 @@ jobs:
 
       # Both package scripts specify --publish never. This job checks the
       # unpacked application and builds installers, it does not install them.
-      - run: npm run dist
+      - name: Package the verified Windows desktop and check bundled resources
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          npm run dist -- --prepackaged release/win-unpacked
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ./scripts/check-windows-package.ps1 | Set-Content -Encoding utf8 reports/windows-package.json
+      - name: Build macOS and Linux installers
+        if: runner.os != 'Windows'
+        run: npm run dist
       - name: Check expected installer formats
         shell: bash
         run: |

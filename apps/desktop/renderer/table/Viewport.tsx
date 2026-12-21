@@ -82,15 +82,21 @@ export default function Viewport({
   },[editing,active])
 
   function focus() { field.current?.focus({preventScroll:true}) }
+  // Place the initial caret in the same commit that installs the value.
+  // A frame callback would collapse a selection already made by the user.
+  const positionAtEnd=useRef(false)
+  useLayoutEffect(()=>{
+    if(!positionAtEnd.current)return
+    positionAtEnd.current=false
+    const el=field.current
+    if(el&&editing&&active)el.setSelectionRange(el.value.length,el.value.length)
+  })
   function begin() {
     if (!column || !cell) return
     if (column.locked) { notice('本列已锁定，请在列设置中解锁');return }
+    positionAtEnd.current=true
     setDraft(value ?? '')
     focus()
-    requestAnimationFrame(()=>{
-      const el=field.current
-      if (el) el.setSelectionRange(el.value.length,el.value.length)
-    })
   }
   function finish() {
     if (composing.current) {

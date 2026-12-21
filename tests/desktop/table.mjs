@@ -33,7 +33,15 @@ async function savedCell(value) {
   // since checking just for the absence of a dirty dot would also match before save.
   const deadline=Date.now()+8000
   while (JSON.parse(await readFile(path,'utf8')).rows[0].cells.c1!==value) {
-    assert(Date.now()<deadline,'Cell draft was not saved: '+value)
+    if (Date.now()>=deadline) {
+      const state=await page.evaluate(()=>({
+        focus:document.hasFocus(),active:document.activeElement?.getAttribute('data-testid'),
+        disabled:document.querySelector('[data-testid=save]')?.disabled,
+        editing:document.querySelector('main.editor:not([hidden]) [data-testid=table-cell-editor]')?.dataset.editing,
+        errors:[...document.querySelectorAll('[role=alert]')].map(n=>n.textContent)
+      }))
+      assert.fail('Cell draft was not saved: '+value+' '+JSON.stringify({...state,buffer:(await model()).rows[0].cells.c1}))
+    }
     await delay(40)
   }
   await page.locator('.tab.current .dirty').waitFor({state:'hidden'})
@@ -128,6 +136,17 @@ try {
   assert(!await source().isVisible())
   await cell('A1').dblclick()
   assert.equal(await input().inputValue(),'001')
+  // Reopen with F2 and select as soon as the draft is attached, before
+  // the next paint. A delayed caret reset used to erase this selection.
+  await input().press('Escape')
+  const selection=await input().evaluate(async el=>{
+    el.dispatchEvent(new KeyboardEvent('keydown',{key:'F2',bubbles:true,cancelable:true}))
+    await Promise.resolve()
+    el.select()
+    await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))
+    return [el.selectionStart,el.selectionEnd,el.value]
+  })
+  assert.deepEqual(selection,[0,3,'001'])
   await input().fill('取消编辑')
   await input().press('Escape')
   assert.equal((await model()).rows[0].cells.c1,'001')
@@ -164,16 +183,28 @@ try {
   pass('TC-T01, TC-T04 cell editing, canceled draft, column schema, typed warning, save and reopen')
 
   await cell('A1').dblclick()
+  // Replacing the entire cell immediately must not append to the old value.
   await input().fill('0008')
+  assert.equal(await input().inputValue(),'0008')
   assert.equal((await model()).rows[0].cells.c1,'0007')
   await page.keyboard.press(process.platform==='darwin'?'Meta+s':'Control+s')
   await savedCell('0008')
   await cell('A1').dblclick()
   await input().fill('0009')
+  // Require a real, focused draft after the prior accelerator save. A
+  // concurrent Electron launch can otherwise take focus during a pointer click.
+  await page.bringToFront()
+  await page.waitForFunction(()=>{
+    const entry=document.activeElement
+    return document.hasFocus()&&entry?.dataset.testid==='table-cell-editor'&&entry.dataset.editing==='true'&&
+      entry.value==='0009'&&!document.querySelector('[data-testid=save]').disabled
+  })
+  assert.equal((await model()).rows[0].cells.c1,'0008')
   await page.getByTestId('save').click()
   await savedCell('0009')
   await cell('A1').dblclick()
   await input().fill('0010')
+  assert.equal(await input().inputValue(),'0010')
   await menu('file.save')
   await savedCell('0010')
   pass('TC-T01 accelerator, toolbar and native menu commit the focused draft before saving')

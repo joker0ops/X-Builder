@@ -1,0 +1,29 @@
+{
+  "contractVersion": 1,
+  "requestId": "a328c96c-6c9b-43c1-9666-926bfb1c1a2e",
+  "projectId": "5d05f5b7-a320-4673-ab72-f069514b91a7",
+  "contextEpoch": 8,
+  "reason": "明确比较可售库存和本次购买数量",
+  "documents": [
+    {
+      "docId": "33609151-3773-4d76-b239-e3d0f889e8ce",
+      "diskHash": "1111111111111111111111111111111111111111111111111111111111111111",
+      "operations": [
+        {
+          "group": "change-label",
+          "op": "diagram.setText",
+          "target": {
+            "pageId": "page1",
+            "nodeId": "b"
+          },
+          "expect": {
+            "text": "库存充足？"
+          },
+          "args": {
+            "text": "可售库存 ≥ 购买数量？"
+          }
+        }
+      ]
+    }
+  ]
+}

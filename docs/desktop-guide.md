@@ -1,6 +1,8 @@
-# X-Builder 0.5.0 桌面开发版使用说明
+# X-Builder 0.6.0 桌面开发版使用说明
 
-[返回首页](../README.md) · [Windows 验收记录](../evidence/r2/README.md) · [正式产品目标](editors.md)
+[返回首页](../README.md) · [Windows 验收记录](../evidence/r3/README.md) · [正式产品目标](editors.md)
+
+R3 增加[智能体协作](r3-guide.md)、[开发交接](r3-handoff.md)及[按版本记录的客户端验证](r3-bridge.md)。默认关闭工具桥。独立文档可直接编辑，无须连接客户端。按 Ctrl+Shift+I 打开协作面板。
 
 R2 增加[九种图形与连线编辑](r2-diagram.md)、[图表转换、Schema 和决策表](r2-data.md)、[项目、词典与图谱](r2-project.md)以及[读取规则与分支隔离](r2-policy.md)。可以直接打开单个文件，也可以从欢迎页建项。
 

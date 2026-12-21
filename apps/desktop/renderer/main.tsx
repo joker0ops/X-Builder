@@ -1,10 +1,11 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
-  Braces, CircleAlert, FileDown, FilePlus2, FileText, FileUp, FolderOpen,
+  Bot, Braces, CircleAlert, FileDown, FilePlus2, FileText, FileUp, FolderOpen,
   History, HardDrive, Network, NotebookText, Save, SaveAll, Table2, TriangleAlert, X,
 } from 'lucide-react'
 import type { DeskState, FileKind } from '../shared'
+import AgentPanel from './AgentPanel'
 import { Brand, Illustration } from './Artwork'
 import './style.css'
 import { Workbench, LocalFind, SideButtons, focusEditor, gotoHit } from './Workbench'
@@ -355,7 +356,13 @@ function Editor({ tab, text, busy }: { tab: Tab; text?: string; busy: boolean })
     if (!active) return
     const view = source.current!
     function apply(redo: boolean) {
-      if (tab.readOnly || document.querySelector('dialog[open]') || document.activeElement?.tagName==='INPUT' || !history.replay(view, redo)) return
+      if (tab.readOnly || document.querySelector('dialog[open]') || document.activeElement?.tagName==='INPUT') return
+      if(!history.replay(view,redo)){
+        if(document.querySelector('[data-project-id],.pr-toggle')){
+          void window.desktop.agent('historyFor',{id:tab.id,redo}).then(r=>{if(!r.ok)window.dispatchEvent(new CustomEvent('xb-history-error',{detail:r.error}))})
+        }
+        return
+      }
       window.desktop.edit(tab.id, view.value, tab.generation)
     }
     function menu(event: Event) { apply((event as CustomEvent<boolean>).detail) }
@@ -523,6 +530,8 @@ function App() {
   const [dropping, setDropping] = useState(false)
   const [showDrafts, setShowDrafts] = useState(false)
   const [panel,setPanel]=useState<'tree'|'search'|null>(null)
+  const [agentOpen,showAgent]=useState(false)
+  const [historyError,setHistoryError]=useState('')
   const [projectVisible,setProjectVisible]=useState(true)
   const [palette,setPalette]=useState<'quick'|'commands'|null>(null)
   const [search,setSearch]=useState<'find'|'replace'|null>(null)
@@ -570,7 +579,8 @@ function App() {
       case 'theme':setDark(v=>!v);break
       case 'new':d.newText();break
       case 'open':d.open('any');break
-      case 'show-project':setProjectVisible(true);setPanel(null);setPalette(null);break
+      case 'agent':showAgent(true);break
+      case 'show-project':showAgent(false);setProjectVisible(true);setPanel(null);setPalette(null);break
       case 'project-new':void d.project({action:'new'});break
       case 'project-open':void d.project({action:'open'});break
       case 'save':d.save(false);break
@@ -591,7 +601,21 @@ function App() {
   }
   useEffect(()=>{
     const invoke=(event:Event)=>command((event as CustomEvent<string>).detail)
-    const hit=(event:Event)=>gotoHit((event as CustomEvent).detail)
+    const fail=(e:Event)=>setHistoryError((e as CustomEvent).detail)
+    const hit=(event:Event)=>{
+      const detail=(event as CustomEvent).detail
+      if(detail.anchor?.pageId&&detail.anchor.nodeId){
+        let tries=0
+        const locate=()=>{
+          const el=document.getElementById('document-'+detail.id)
+          if(el&&!el.hidden&&el.querySelector('.dg')){
+            window.dispatchEvent(new CustomEvent('xb-focus-node',{detail:detail.anchor}))
+          }else if(++tries<25)requestAnimationFrame(locate)
+        }
+        requestAnimationFrame(locate)
+      }else gotoHit(detail)
+    }
+    window.addEventListener('xb-history-error',fail)
     function shortcut(e:globalThis.KeyboardEvent) {
       if(e.isComposing || !state || state.conflict || palette || !active || !(e.ctrlKey||e.metaKey))return
       const k=e.key.toLowerCase()
@@ -611,6 +635,7 @@ function App() {
     return ()=>{
       window.removeEventListener('xb-command',invoke)
       window.removeEventListener('xb-locate',hit)
+      window.removeEventListener('xb-history-error',fail)
       window.removeEventListener('keydown',shortcut)
     }
   })
@@ -631,6 +656,9 @@ function App() {
     }}>
       <header>
         <Brand />
+        <button className="ai-launch" data-testid="agent-open" title="智能体协作 (Ctrl+Shift+I)" aria-label="智能体协作" onClick={()=>showAgent(true)}>
+          <Bot size={16}/><span>智能体</span>{!!state.agent?.pending&&<b>{state.agent.pending}</b>}
+        </button>
         {active&&state.project&&<button className="pr-toggle" title="项目侧栏" aria-pressed={projectVisible}
           onClick={()=>setProjectVisible(!projectVisible)}><FolderOpen size={16}/><span>{state.project.name}</span></button>}
         {active ? (
@@ -661,6 +689,8 @@ function App() {
           </>
         ) : <span className="mode"><HardDrive size={15} aria-hidden="true" />本地文件</span>}
       </header>
+      {agentOpen&&<AgentPanel key={state.project?.root} state={state} close={()=>showAgent(false)}/>}
+      {historyError&&<div className="error">{historyError}<button onClick={()=>setHistoryError('')}><X size={14}/></button></div>}
       {state.error && !state.conflict && (
         <div className="error" role="alert">
           <CircleAlert size={17} aria-hidden="true" />

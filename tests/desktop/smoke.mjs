@@ -93,7 +93,7 @@ try {
   run.electron = info.runtime
   run.appAsarSHA256 = createHash('sha256').update(await readFile(info.source)).digest('hex')
   assert.deepEqual(await page.evaluate(()=>[typeof window.process,typeof window.require,Object.keys(window.desktop).sort()]),
-    ['undefined','undefined',['activate','close','copyText','createDocument','dismiss','edit','exportCopy','exportFile','find','image','locate','newText','open','previewImage','project','recover','reference','renameDocument','reopen','reorder','resolve','save','schema','subscribe','tabMenu','view']])
+    ['undefined','undefined',['activate','agent','close','copyText','createDocument','dismiss','edit','exportCopy','exportFile','find','image','locate','newText','open','previewImage','project','recover','reference','renameDocument','reopen','reorder','resolve','save','schema','subscribe','tabMenu','view']])
   assert.equal(page.url(),'xb://desktop/index.html')
   assert.deepEqual((await page.locator('[data-open]').evaluateAll(buttons => buttons.map(b=>b.dataset.open))).sort(),
     ['any','diagram','json','markdown','table'])

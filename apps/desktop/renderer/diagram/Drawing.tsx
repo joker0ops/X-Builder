@@ -1,6 +1,7 @@
+import {memo} from 'react'
 import {createRoot} from 'react-dom/client'
 import {flushSync} from 'react-dom'
-import {clamp,hex,routeInfo,bounds,visible,container,linePath,type Page,type Shape,type Edge,type Item,type Point} from '../../../../packages/diagram/src'
+import {clamp,hex,pageRouter,bounds,visible,container,linePath,type Page,type Shape,type Edge,type Item,type Point} from '../../../../packages/diagram/src'
 
 function styleOf(item:Item){
   const s=item.style??{}
@@ -86,10 +87,10 @@ export function Glyph({n,reference}:{n:Shape,reference?:Page}){
   </g>
 }
 
-export function Line({edge,map,info=routeInfo(edge,map),prior=[],crossings=false}:{
-  edge:Edge,map:Map<string,Shape>,info?:ReturnType<typeof routeInfo>,prior?:Point[][],crossings?:boolean
+const StableGlyph=memo(Glyph)
+const Line=memo(function Line({edge,pts,prior}:{
+  edge:Edge,pts:Point[],prior?:Point[][]
 }){
-  const pts=info.path
   const style=styleOf(edge)
   const a=pts[Math.floor((pts.length-1)/2)],b=pts[Math.floor(pts.length/2)]
   function arrow(p:Point,q:Point,kind?:string){
@@ -103,7 +104,7 @@ export function Line({edge,map,info=routeInfo(edge,map),prior=[],crossings=false
   const text=[rel==='include'||rel==='extend'?'«'+rel+'»':'',edge.text,edge.event,edge.guard?'['+edge.guard+']':''].filter(Boolean).join(' ')
   return <g data-edge={edge.id}>
     <polyline strokeWidth={14} stroke="transparent" fill="none" points={points} data-hit=""/>
-    <path {...style} fill="none" strokeLinejoin="round" d={linePath(pts,prior,edge.route==='rounded',crossings?edge.style?.crossing??'arc':'none')}/>
+    <path {...style} fill="none" strokeLinejoin="round" d={linePath(pts,prior??[],edge.route==='rounded',prior?edge.style?.crossing??'arc':'none')}/>
     {edge.style?.start&&arrow(pts[0],pts[1],edge.style.startShape)}
     {edge.style?.end!==false&&arrow(pts.at(-1)!,pts.at(-2)!,edge.style?.endShape)}
     <Label item={{...edge,text}} x={(a.x+b.x)/2+(a.x===b.x?14:0)} y={(a.y+b.y)/2-(a.x===b.x?0:12)} w={80}/>
@@ -112,24 +113,27 @@ export function Line({edge,map,info=routeInfo(edge,map),prior=[],crossings=false
       return <Label key={i} item={{...edge,text}} x={p.x+Math.sign(q.x-p.x)*22} y={p.y-15} w={50}/>
     })}
   </g>
-}
+// A crossing bridge can change when *another* edge moves. Reuse the SVG
+// only if the complete prior-path input and the edge's own geometry agree.
+},(a,b)=>a.edge===b.edge&&a.prior===b.prior&&a.pts.length===b.pts.length&&
+  a.pts.every((p,i)=>p.x===b.pts[i].x&&p.y===b.pts[i].y))
 
 export type References=Map<string,Page>
-export function Ink({page,refs,diagnostics=false}:{page:Page,refs?:References,diagnostics?:boolean}){
-  const shown=visible(page),map=new Map(shown.nodes.map(n=>[n.id,n]))
-  const lines=shown.edges.map(e=>routeInfo(e,map))
-  const render=(n:Shape)=><Glyph key={n.id} n={n} reference={refs?.get(n.src??'')}/>
+export const Ink=memo(function Ink({page,refs,diagnostics=false}:{page:Page,refs?:References,diagnostics?:boolean}){
+  const shown=visible(page),solve=pageRouter(new Map(shown.nodes.map(n=>[n.id,n])))
+  const lines=shown.edges.map(solve)
+  const render=(n:Shape)=><StableGlyph key={n.id} n={n} reference={refs?.get(n.src??'')}/>
   return <>
     {shown.nodes.filter(n=>container(n)||n.kind==='lifeline').map(render)}
-    {shown.edges.map((edge,i)=><Line key={edge.id} edge={edge} map={map} info={lines[i]} crossings={page.crossings}
-      prior={page.crossings?lines.slice(0,i).map(l=>l.path):[]}/>)}
+    {shown.edges.map((edge,i)=><Line key={edge.id} edge={edge} pts={lines[i].path}
+      prior={page.crossings?lines.slice(0,i).map(l=>l.path):undefined}/>)}
     {shown.nodes.filter(n=>!container(n)&&n.kind!=='lifeline').map(render)}
     {diagnostics&&lines.map(({blocked,path},i)=>blocked&&<g key={i} data-hit="" pointerEvents="none">
       <polyline fill="none" stroke="#c23d26" strokeWidth={3} strokeDasharray="6 4" points={path.map(p=>p.x+','+p.y).join(' ')}/>
       <text x={path[0].x} y={path[0].y-9} fontSize={12} fill="#b73d2c">路线冲突，请调整折点</text>
     </g>)}
   </>
-}
+})
 export function Watermark({page}:{page:Page}){
   if(!page.watermark)return null
   const box=page.size?{...page.size,x:0,y:0}:bounds(visible(page))

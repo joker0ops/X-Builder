@@ -1,6 +1,6 @@
 import {strict as assert} from 'node:assert'
 import {test} from 'node:test'
-import {create,duplicate,visible,parseDiagram,remove,routeInfo,linePath,type Page,type Shape} from '../../packages/diagram/src'
+import {create,duplicate,visible,parseDiagram,remove,routeInfo,pageRouter,linePath,type Page,type Shape} from '../../packages/diagram/src'
 import {arrange,arrangementKeys,reorder,snapMove,units} from '../../packages/diagram/src/layout'
 import {addBranch,layoutTree,newTemplate,kinds,inspect,swapLine,hasCycle,reparent,link,moveNodes} from '../../packages/diagram/src/specialties'
 
@@ -81,6 +81,25 @@ test('TC-G09 routes solve detours, flag trapped ports, and keep manual bends and
   const delta={x:5,y:1}
   assert.equal(snapMove(a,[obstacle],delta,1,false).move.y,0)
   assert.equal(snapMove(a,[obstacle],delta,10,false).move.y,1)
+})
+
+test('TC-C05, TC-G09 shared routing rechecks unrelated edges when an obstacle enters or leaves a leg',()=>{
+  const a=create('process',0,0),b=create('process',530,0),c=create('process',0,500)
+  const horizontal=link(a,b),vertical=link(a,c,'association','','bottom','top')
+  const obstacle=create('process',250,37)
+  const solve=(x:number,y:number)=>pageRouter(new Map([a,b,c,{...obstacle,x,y}].map(n=>[n.id,n])))
+  const clear=solve(250,37) // The horizontal line lies exactly at the open 8 px margin.
+  assert.deepEqual(clear(horizontal),{path:[{x:136,y:29},{x:530,y:29}],blocked:false})
+  assert.deepEqual(clear(vertical),{path:[{x:68,y:58},{x:68,y:500}],blocked:false})
+  const detour=solve(250,36)
+  assert(detour(horizontal).path.length>2)
+  assert.deepEqual(detour(vertical),clear(vertical))
+  const moved=solve(0,240)
+  assert.deepEqual(moved(horizontal),clear(horizontal))
+  assert(moved(vertical).path.length>2)
+  assert(solve(148,0)(horizontal).blocked)
+  assert(solve(0,70)(vertical).blocked)
+  assert(clear(link(b,a)).path.length>2) // Ports facing away must not cut through either endpoint.
 })
 
 test('TC-G10 all nine professionally typed templates round trip with stable IDs',()=>{

@@ -1,0 +1,33 @@
+{
+  "resourcesSHA256": {
+    "stdio.cjs": "6757cbe23e0420031bb46db57b66a7253a41aeaedb9dc0f2ccb8da2a7fa8c870",
+    "skills\\x-builder\\SKILL.md": "15c1c7b000eed708c48fb319e3c82094de20c3bdea9e0c5bf7f2e483f71ef1ae",
+    "skills\\x-builder\\examples\\change-label.json": "763480ee64b3d77ac63732a0654552541d4cd0e8a72ba8724afd739be4c846d3",
+    "skills\\x-builder\\references\\exchange.md": "795565915eaa907ef9d7a0c6832c468777625a9078b0759ecf7c1bb46e884245",
+    "skills\\x-builder\\references\\handoff.md": "4cfb886d28522f2f289a85f1e5d2dc27d85432cee82d04874bc90a9be65a8d35",
+    "skills\\x-builder\\references\\operations.md": "e8a09f765e53a1d447f99b506db132de8085287c2e03ffe649185b1018c2c204"
+  },
+  "file": "X-Builder-0.6.0-win-x64.exe",
+  "bytes": 121833144,
+  "installerSHA256": "344497CB2D6AB5251AC269F6440CD0DA121DF909ECCC6386013C8C8887C4DB4E",
+  "appAsarSHA256": "863A2608E8375F333E442ADFA8CB880475C5C54DB631A754AFB2772A07A230BE",
+  "matchingReports": [
+    "w01",
+    "w02",
+    "w03",
+    "w04",
+    "w05",
+    "w06",
+    "w07",
+    "r1",
+    "w08-diagram",
+    "w08-data",
+    "projects",
+    "r3-exchange",
+    "r3-bridge",
+    "r3-handoff",
+    "r3-project-proposal"
+  ],
+  "passedChecks": 92,
+  "installed": false
+}

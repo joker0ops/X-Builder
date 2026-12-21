@@ -21,7 +21,10 @@ console.log('Original SHA-256 verified. All '+raw.length+' nonblank lines retain
 const indexFile='docs/traceability.md';
 const updateIndex=process.argv.includes('--write-index');
 const files=['README.md','docs/PRD.md','docs/editors.md','docs/development-plan.md','docs/agent-interface.md','docs/acceptance.md'];
-if(!updateIndex)files.push(indexFile,'docs/desktop-guide.md','docs/r2-diagram.md','docs/r2-data.md','docs/r2-project.md','docs/r2-policy.md','evidence/r2/README.md');
+if(!updateIndex)files.push(indexFile,'docs/desktop-guide.md','docs/r2-diagram.md','docs/r2-data.md','docs/r2-project.md','docs/r2-policy.md','evidence/r2/README.md',
+  'docs/r3-guide.md','docs/r3-release.md','docs/r3-acceptance.md','docs/r3-handoff.md','docs/r3-bridge.md','docs/r3-performance.md',
+  'skills/x-builder/SKILL.md','skills/x-builder/references/operations.md','skills/x-builder/references/exchange.md',
+  'skills/x-builder/references/handoff.md','evidence/r3/README.md');
 let links=0,tables=0,examples=0;
 const jsonExamples=[];
 for(const name of files) {
@@ -73,6 +76,11 @@ assert.equal(data.orderId,'000012');
 console.log(links+' local links, '+tables+' tables, '+examples+' JSON blocks, proposal target and '+rows.length+' fixture pointers verified.');
 const tasks=lines(read('docs/development-plan.md')).filter(x=>/^\| W\d\d /.test(x));
 const cases=lines(read('docs/acceptance.md')).filter(x=>/^\| TC-[A-Z]\d\d /.test(x));
+if(!updateIndex){
+  const matrix=lines(read('docs/r3-acceptance.md')).filter(x=>/^\| TC-[A-Z]\d\d /.test(x));
+  const pair=row=>row.split('|').slice(1,3).map(x=>x.trim());
+  assert.deepEqual(matrix.map(pair),cases.map(pair),'R3 acceptance rows or requirements differ from the source');
+}
 const ids=new Set(),coverage=new Set(),requirements=new Set();
 const expand=s=>s.split('、').flatMap(part=>{
   const m=part.match(/^([A-Z])(\d\d)(?:–\1?(\d\d))?$/);

@@ -49,7 +49,15 @@ export class Journal{
       await this.check(change,change.before)
     }
     await this.record('pending.json',batch)
-    await this.complete(false,hook)
+    try{await this.complete(false,hook)}catch(error){
+      if(title==='保存提案批次'&&(await this.load())?.id===batch.id){
+        try{await this.complete(true)}catch{
+          throw Error('提案保存和回滚均未完成。请保留恢复日志，将编辑另存到项目外，关闭相关标签后在项目面板恢复或回滚。')
+        }
+        throw Object.assign(Error('提案保存中断，已恢复磁盘原件。编辑内容留在标签中。',{cause:error}),{code:'BATCH_ROLLED_BACK'})
+      }
+      throw error
+    }
   }
   private async read(edit:Edit){
     if(!edit.directory)return textAt(this.root,edit.path)

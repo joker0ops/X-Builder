@@ -1,0 +1,27 @@
+{
+  "date": "2026-12-21T22:51:39.519Z",
+  "os": "win32",
+  "release": "10.0.26100",
+  "arch": "x64",
+  "checks": [
+    "TC-G07 inert code, replacement preview, layers, watermark escaping and native save",
+    "TC-G08 Shift order, anchored alignment and size matching",
+    "TC-G09 blank-port cancel, free endpoint, manual bends and automatic reset",
+    "TC-G10 mind specialized operation and SVG export",
+    "TC-G10 org specialized operation and SVG export",
+    "TC-G10 flow specialized operation and SVG export",
+    "TC-G10 swimlane specialized operation and SVG export",
+    "TC-G10 usecase specialized operation and SVG export",
+    "TC-G10 class specialized operation and SVG export",
+    "TC-G10 sequence specialized operation and SVG export",
+    "TC-G10 state specialized operation and SVG export",
+    "TC-G10 ui specialized operation and SVG export",
+    "TC-G07 and TC-G10 cycle rejected, relative diagram inserted, nine saved templates reopened with stable IDs"
+  ],
+  "layouts": [],
+  "errors": [],
+  "version": "0.6.0",
+  "electron": "45.8.1",
+  "appAsarSHA256": "863a2608e8375f333e442adfa8cb880475c5c54db631a754afb2772a07a230be",
+  "result": "passed"
+}

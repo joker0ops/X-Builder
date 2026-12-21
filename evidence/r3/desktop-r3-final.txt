@@ -1,0 +1,100 @@
+
+> x-builder-desktop@0.6.0 test:desktop
+> node tests/desktop/smoke.mjs && node tests/desktop/documents.mjs && node tests/desktop/workspace.mjs && node tests/desktop/diagram.mjs && node tests/desktop/markdown.mjs && node tests/desktop/json.mjs && node tests/desktop/table.mjs && node tests/desktop/integration.mjs && node tests/desktop/diagram-r2.mjs && node tests/desktop/data-r2.mjs && node tests/desktop/projects.mjs && npm run test:r3
+
+PASS TC-C01 packaged offline start and exit, native menus, sandbox, isolated bridge and four file entries
+PASS TC-C02 cold launch with UTF-8 BOM, Unicode path and inert document markup
+PASS TC-C02 real secondary processes, CWD resolution, second file and duplicate focus
+PASS TC-C02 binary rejection does not remove previous document
+PASS TC-C02 native menu actions and picker filters, simulated cancel leaves tabs untouched
+PASS Files unchanged, no project metadata or renderer errors
+PASS TC-F01 canceled first save, save as, export, canceled dirty close, save and restart (dialog responses simulated)
+PASS TC-F02 UTF-8 BOM, CRLF, no final newline, local edits retain surrounding bytes
+PASS TC-F03 same-size same-time clean reload, dirty conflict, cancel and explicit resolution
+PASS TC-F05 two durable drafts, real process termination, second restart, divergent disk and independent restore
+PASS TC-F06 Markdown and JSON independent undo/redo, save boundaries, canceled native close and selection
+PASS TC-U01 four text adapters, tree and viewport bounds at four sizes and emulated 2x DPI
+PASS TC-U03 twenty same-name long paths, drag order, keyboard quick open and full-text match selection
+PASS TC-U02 dark editor contrast, keyboard focus, Escape, local find, emulated Chinese IME and close via menu
+PASS TC-U03 tab position, viewport, recently closed tab and no-argument session restart with focus and theme
+PASS TC-G01 six menus, search, click and drag creation, labels and style
+PASS TC-G02 port drag, move, resize, cascade delete, undo and reconnect
+PASS TC-G03 right-button 0/4/5/12 pixels, two zooms, space and middle panning, Escape
+PASS TC-G04 Shift, group and ungroup, cross-page paste with internal edges, undo and redo
+PASS TC-G05 one-shot format painter leaves text unchanged
+PASS TC-G06 clean preview, whole-page SVG, selected PNG and native reopen
+PASS TC-G06 embedded image selection, oversized PNG fallback and recovery
+PASS TC-G04/G05 lock prevents movement, mixed size preserves both fills
+PASS TC-M01 initially inactive tab, rapid typing, single keyboard undo/redo, view and tab changes, save, reopen and disk reload
+PASS TC-M01 visual heading edits, duplicate outline anchors, view switching, single undo
+PASS TC-M03 BOM, CRLF and protected source bytes, inert HTML and blocked remote resources
+PASS TC-M02 task patch, combined styles, table/code exit, click and drag insertion, inert link
+PASS TC-M04 missing resource repair, native path confirmation, relative image and collision-safe copy retained on undo
+PASS TC-J01 strict Save As JSONC, original preserved, mixed comments, undo twice, URL and trailing commas
+PASS TC-J02 assisted typing and Tab, diagnostics and offsets, cancel then save incomplete source
+PASS TC-J03 token precision, comments, compact and pretty as separate transactions, all duplicate locations
+PASS TC-J04 escaped, empty and root JSON Pointers, breadcrumbs, fold and verify after reorder
+PASS JSON structure + project tree layout at 1x and 2x; dark theme
+PASS TC-T01, TC-T04 cell editing, canceled draft, column schema, typed warning, save and reopen
+PASS TC-T01 accelerator, toolbar and native menu commit the focused draft before saving
+PASS TC-T01, TC-T03 column width, freeze, sorting and filter stay independent across table tabs
+PASS TC-T02 locked paste canceled, trailing empty field and extension undone as one operation
+PASS TC-T03 visible fill and replace preserve hidden source rows, native export retains constraints
+PASS TC-T05 BOM CSV, multiline quoted text, ragged rows, native and safe TSV export
+PASS Four mixed tabs open in their native views and return from source without edits
+PASS TC-U01 visual canvas, grid, JSON and Markdown bounds and hit testing with sidebar on/off at 1x and 2x
+PASS Numeric tab shortcuts, scoped Delete, F2, Escape, Tab, comment command and four independent undo/redo stacks
+PASS Native New Window starts empty and owns its own new JSON document and save dialog
+PASS Second-window Open focuses the existing owner and preserves its single unsaved buffer
+PASS Closing the second native window leaves first-window editing and saving functional
+PASS TC-G07 inert code, replacement preview, layers, watermark escaping and native save
+PASS TC-G08 Shift order, anchored alignment and size matching
+PASS TC-G09 blank-port cancel, free endpoint, manual bends and automatic reset
+PASS TC-G10 mind specialized operation and SVG export
+PASS TC-G10 org specialized operation and SVG export
+PASS TC-G10 flow specialized operation and SVG export
+PASS TC-G10 swimlane specialized operation and SVG export
+PASS TC-G10 usecase specialized operation and SVG export
+PASS TC-G10 class specialized operation and SVG export
+PASS TC-G10 sequence specialized operation and SVG export
+PASS TC-G10 state specialized operation and SVG export
+PASS TC-G10 ui specialized operation and SVG export
+PASS TC-G07 and TC-G10 cycle rejected, relative diagram inserted, nine saved templates reopened with stable IDs
+PASS TC-J05 local Schema, containing object and field ranges, formatting, offline reference rejection and invalid Schema
+PASS TC-M05 Mermaid error navigation, edit and preview, link-safe format painter, local embed and native copy
+PASS E02 Markdown table to native and back with literal pipes and leading zeros
+PASS TC-T06 dictionary, disjoint rules, conflict and gap witnesses, external condition and opt-out
+PASS TC-M05 two-file cyclic embed terminates, preserves source and open command and refreshes after repair
+PASS TC-P01 opening and closing an independent Markdown file creates no project
+PASS TC-P01 canceling after a folder is selected leaves its path absent
+PASS TC-P01 project creation and native menu reopen preserve identity and do not register existing files
+PASS TC-P03 / TC-S03 create, register and move a target while preserving its ID, bytes and Markdown reference
+PASS TC-A08 DEV to UAT and back freezes old requests and resumes only after a project refresh
+PASS TC-S02 persisted manual and parsed relationships survive reopening and appear in the graph view
+PASS TC-S02 graph source endpoint opens Markdown source at the repaired link offset
+PASS TC-S04 saving a root exclusion in the desktop editor denies the file even after a manual open
+PASS TC-S05 rechecking malformed rules reports the exact line and blocks previews until the rules are repaired
+
+> x-builder-desktop@0.6.0 test:r3
+> node tests/desktop/exchange.mjs && node tests/desktop/agent-bridge.mjs && node tests/desktop/handoff.mjs && node tests/desktop/project-proposal.mjs
+
+PASS TC-A09 offline export authorizes only the chosen node and operation, without neighbour or local path
+PASS TC-A07/A09 duplicate import opens one pending proposal, locates the original node, applies and undoes in memory
+PASS TC-A07 redo, explicit save, undo after save and restore original bytes
+PASS TC-A01 distinguish empty project and analyze only a selected node locally without another grant
+PASS TC-A02 unanswered decisions remain open in a new editable Markdown draft with the bridge disabled
+PASS Packaged Electron opens a temporary project and publishes a private MCP stdio configuration
+PASS TC-A09 Codex CLI app-server, ephemeral local threads verify pairing codes, scoped reads and explicit grants
+PASS TC-A09 two clients submit competing edits, retry after a simulated receipt timeout and cannot read each other’s proposal
+PASS TC-A07 desktop review applies one edit to the buffer, marks the second stale and undoes without disk changes
+PASS TC-A07 a new explicit grant permits a staged spec and glossary term, with client status and idempotent retry after save
+PASS TC-S04 revocation is scoped to one client, policy changes halt the remaining grant and stopping closes the bridge
+PASS TC-A10 related payment/cancellation conflict leaves a plan only
+PASS TC-A04 saved anchor and separate branch start at the same commit while original changes remain staged and unstaged
+PASS TC-A06 real failing assertion and implementation deviation cannot pass
+PASS TC-A05 corrected commit invalidates prior evidence and passes independent fixture rerun plus scripted review
+PASS TC-A10 changing the saved spec makes both reports historical and source navigation returns to the original anchor
+PASS TC-A09 two complete Markdown documents exported offline with only link.propose authorized
+PASS TC-A07 link proposal waits for review and application only stages the relationship
+PASS TC-A07 explicit save creates exactly one manual dependency in links, graph and project view
+PASS TC-A07 undo preserves disk until saved, then restores both metadata files and leaves the two source files byte-identical

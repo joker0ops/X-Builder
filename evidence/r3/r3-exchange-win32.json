@@ -1,0 +1,32 @@
+{
+  "date": "2026-12-21T22:57:57.977Z",
+  "os": "win32",
+  "arch": "x64",
+  "release": "10.0.26100",
+  "checks": [
+    "TC-A09 offline export authorizes only the chosen node and operation, without neighbour or local path",
+    "TC-A07/A09 duplicate import opens one pending proposal, locates the original node, applies and undoes in memory",
+    "TC-A07 redo, explicit save, undo after save and restore original bytes",
+    "TC-A01 distinguish empty project and analyze only a selected node locally without another grant",
+    "TC-A02 unanswered decisions remain open in a new editable Markdown draft with the bridge disabled"
+  ],
+  "errors": [],
+  "screenshots": [
+    "reports/r3-scope.png",
+    "reports/r3-review.png"
+  ],
+  "source": "Offline synthetic JSON client. Native file pickers and project confirmation simulated.",
+  "version": "0.6.0",
+  "electron": "45.8.1",
+  "appAsarSHA256": "863a2608e8375f333e442adfa8cb880475c5c54db631a754afb2772a07a230be",
+  "skill": {
+    "SKILL.md": "15c1c7b000eed708c48fb319e3c82094de20c3bdea9e0c5bf7f2e483f71ef1ae",
+    "references/exchange.md": "795565915eaa907ef9d7a0c6832c468777625a9078b0759ecf7c1bb46e884245",
+    "references/operations.md": "e8a09f765e53a1d447f99b506db132de8085287c2e03ffe649185b1018c2c204",
+    "references/handoff.md": "4cfb886d28522f2f289a85f1e5d2dc27d85432cee82d04874bc90a9be65a8d35",
+    "examples/change-label.json": "763480ee64b3d77ac63732a0654552541d4cd0e8a72ba8724afd739be4c846d3"
+  },
+  "exchangeSHA256": "496215f0cf2306a8b0f9004503cbbb178719dec342d8896a2da321644b03532a",
+  "example": "scripts/example-proposal.mjs",
+  "result": "passed"
+}

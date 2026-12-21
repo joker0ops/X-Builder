@@ -1,7 +1,7 @@
 {
   "name": "x-builder-desktop",
   "productName": "X-Builder",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "private": true,
   "description": "X-Builder 本地多类型文档编辑器",
   "author": "X-Builder",
@@ -20,7 +20,9 @@
     "check": "npm run typecheck && npm test && node checks/documents.cjs",
     "pack": "electron-builder --config electron-builder.cjs --dir --publish never",
     "dist": "electron-builder --config electron-builder.cjs --publish never",
-    "test:desktop": "node tests/desktop/smoke.mjs && node tests/desktop/documents.mjs && node tests/desktop/workspace.mjs && node tests/desktop/diagram.mjs && node tests/desktop/markdown.mjs && node tests/desktop/json.mjs && node tests/desktop/table.mjs && node tests/desktop/integration.mjs && node tests/desktop/diagram-r2.mjs && node tests/desktop/data-r2.mjs && node tests/desktop/projects.mjs",
+    "test:desktop": "node tests/desktop/smoke.mjs && node tests/desktop/documents.mjs && node tests/desktop/workspace.mjs && node tests/desktop/diagram.mjs && node tests/desktop/markdown.mjs && node tests/desktop/json.mjs && node tests/desktop/table.mjs && node tests/desktop/integration.mjs && node tests/desktop/diagram-r2.mjs && node tests/desktop/data-r2.mjs && node tests/desktop/projects.mjs && npm run test:r3",
+    "test:r3": "node tests/desktop/exchange.mjs && node tests/desktop/agent-bridge.mjs && node tests/desktop/handoff.mjs && node tests/desktop/project-proposal.mjs",
+    "test:performance": "node tests/desktop/performance.mjs",
     "verify": "npm run check && npm run build && npm run pack && npm run test:desktop"
   },
   "devDependencies": {

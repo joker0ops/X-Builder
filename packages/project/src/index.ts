@@ -7,6 +7,8 @@ import { digest,json,exists,fileAt,textAt,writeExact,checked,relativeName } from
 import { checkpoint } from './backup'
 import { Journal,type Edit } from './journal'
 import { terms,projectGraph,replaceRefs,fingerprint,impact } from './graph'
+import { conflicts,equivalent,newSpecPath,requireCurrent,sameLink,uniqueAnchor,type Suggested } from './suggestions'
+import { readSource } from '../../documents/src/open'
 import { dictionaryTable,parseNative } from '../../table/src'
 import { getContext,trackedPaths,previewAccess,assertContext,type GitContext } from '../../access/src'
 
@@ -65,6 +67,7 @@ export class Project{
   private manual=''
   private links:Binding[]=[]
   private identity=''
+  private suggestions=new WeakMap<Suggested,{versions?:string[],file?:string,backup?:string}>()
   private constructor(readonly root:string,readonly info:ProjectInfo,readonly context:GitContext,
     private storage:string,private cache:string,private hooks:Hooks){
     this.journal=new Journal(root,cache,context.branchKey,()=>this.guard())
@@ -137,7 +140,7 @@ export class Project{
       revision:(this.view?.revision??0)+1,context:this.context.label,policy:policy.error,permitted:policy.permitted,
       tracked:await trackedPaths(this.root,registered.map(d=>d.path)).catch(()=>[]),
       pending:pending?{title:pending.title,paths:pending.changes.map(c=>c.path)}:undefined,
-      undo:last?.title,terms:terms(raw(table))}
+      undo:last?.title==='保存提案批次'?undefined:last?.title,terms:terms(raw(table))}
   }
   private async sources(docs:Doc[]){
     const files=new Map<string,string>(),issues:string[]=[]
@@ -155,7 +158,8 @@ export class Project{
     }
     return {files,issues}
   }
-  private async publish(title:string,changes:Edit[],docs=this.view.docs,links=this.links,folders=this.view.folders,hook?:(n:number)=>void){
+  private async publish(title:string,changes:Edit[],docs=this.view.docs,links=this.links,folders=this.view.folders,hook?:(n:number)=>void,
+      review?:(edges:Relation[])=>Promise<void>){
     const {files,issues}=await this.sources(docs)
     for(const change of changes){
       if(change.directory)continue
@@ -169,19 +173,29 @@ export class Project{
     validate(records,links)
     const values=new Map([...files].map(([p,t])=>[p,raw(t)]))
     const edges=projectGraph(records,values,links)
+    if(review)await review(edges)
     const writes=[...changes,
       {path:registryFile,before:this.registry,after:json({version:1,docs:records,folders})},
       {path:linksFile,before:this.manual,after:json({version:1,links})},
       {path:graphFile,before:await textAt(this.root,graphFile),after:json({version:1,edges})}]
-    this.hooks.checkTabs?.(changes.map(c=>join(this.root,c.path)))
+    if(title!=='保存提案批次')this.hooks.checkTabs?.(changes.map(c=>join(this.root,c.path)))
     await this.journal.start(title,writes,hook)
     await this.reload()
     this.view.issues.push(...issues.filter(s=>!changes.some(c=>s.startsWith(c.path+' · '))))
+  }
+  async saveProposal(items:{id:string,before:string,after:string}[],hook?:(n:number)=>void){
+    const changes=items.map(({id,before,after})=>{
+      const doc=this.doc(id)
+      if(doc.deleted||doc.hash!==digest(before))throw Error('提案基线已变化。')
+      return {path:checked(doc.path),before,after}
+    })
+    await this.publish('保存提案批次',changes,this.view.docs,this.links,this.view.folders,hook)
   }
   async rebuild(){await this.publish('重建关系图谱',[])}
   async recover(action:'resume'|'rollback'|'undo'){
     const job=await this.journal.load(action==='undo'?'last.json':'pending.json')
     if(!job)throw Error('没有可恢复的项目操作。')
+    if(action==='undo'&&job.title==='保存提案批次')throw Error('请在提案中撤销该批次。')
     this.hooks.checkTabs?.(job.changes.map(c=>join(this.root,c.path)))
     if(!await this.hooks.confirm(({resume:'继续',rollback:'回滚',undo:'撤销'}[action])+' · '+job.title+'？',job.changes.map(c=>c.path).join('\n')))return
     if(action==='undo')await this.journal.undo()
@@ -212,19 +226,115 @@ export class Project{
     await this.publish('新建文档',[{path:name,before:null,after:text}],[...this.view.docs,doc])
     return doc
   }
-  async link(from:string,to:string,source:string,target:string,relation:string){
+  private async binding(from:string,to:string,source:string,target:string,relation:string,strict=false){
     if(!['说明','依赖','实现','验证','术语','引用'].includes(relation))throw Error('未知关系类型。')
     const stamp=async(id:string,anchor:string)=>{
       const doc=this.doc(id)
       const value=await textAt(this.root,doc.path)
       if(doc.deleted||value===null)throw Error('关系端点缺失。')
+      if(strict){
+        requireCurrent(digest(value)===doc.hash)
+        uniqueAnchor(doc.path,raw(value),anchor)
+      }
       const fp=fingerprint(doc.path,raw(value),anchor)
       if(!fp)throw Error('定位不唯一或已失效，请检查 '+anchor)
       return fp
     }
     const item={id:randomUUID(),from,to,source,target,relation,fromHash:await stamp(from,source),toHash:await stamp(to,target)}
-    if(this.links.some(l=>l.from===from&&l.to===to&&l.source===source&&l.target===target&&l.relation===relation))throw Error('该关系已存在。')
+    return item
+  }
+  async link(from:string,to:string,source:string,target:string,relation:string){
+    const item=await this.binding(from,to,source,target,relation)
+    if(this.links.some(l=>sameLink(l,item)))throw Error('该关系已存在。')
     await this.publish('建立关系',[],this.view.docs,[...this.links,item])
+  }
+  async suggestLink(from:string,to:string,source:string,target:string,relation:string):Promise<Suggested>{
+    await this.guard()
+    requireCurrent(from!==to&&[source,target].every(a=>typeof a==='string'&&a.length<=4096))
+    const item=await this.binding(from,to,source,target,relation,true)
+    const s:Suggested=Object.freeze({kind:'link',item:Object.freeze(item)})
+    this.suggestions.set(s,{versions:[this.doc(from).hash,this.doc(to).hash]})
+    requireCurrent(await this.suggestionState(s)==='absent')
+    return s
+  }
+  async suggestNew(name:string,text:string):Promise<Suggested>{
+    const path=newSpecPath(name,text)
+    const s:Suggested=Object.freeze({kind:'new',id:randomUUID(),path,text})
+    this.suggestions.set(s,{})
+    requireCurrent(await this.suggestionState(s)==='absent')
+    return s
+  }
+  async suggestionState(s:Suggested):Promise<'present'|'absent'|'unknown'>{
+    try{
+      const previous=this.suggestions.get(s)
+      requireCurrent(previous&&!this.view.pending&&!this.view.readOnly)
+      await this.guard()
+      requireCurrent(await textAt(this.root,registryFile)===this.registry&&await textAt(this.root,linksFile)===this.manual)
+      if(s.kind==='link'){
+        const {from,to,source,target,relation,id}=s.item
+        requireCurrent(previous.versions?.[0]===this.doc(from).hash&&previous.versions[1]===this.doc(to).hash)
+        const next=await this.binding(from,to,source,target,relation,true)
+        requireCurrent(next.fromHash===s.item.fromHash&&next.toHash===s.item.toHash)
+        const matches=this.links.filter(l=>l.id===id||sameLink(l,s.item))
+        if(!matches.length)return 'absent'
+        const [item]=matches
+        requireCurrent(matches.length===1&&item.id===id&&sameLink(item,s.item)&&
+          item.fromHash===s.item.fromHash&&item.toHash===s.item.toHash)
+        return 'present'
+      }
+      const doc=this.view.docs.find(d=>d.id===s.id)
+      requireCurrent(!this.view.docs.some(d=>d.id!==s.id&&!d.deleted&&equivalent(d.path,s.path)))
+      requireCurrent(!this.links.some(e=>e.from===s.id||e.to===s.id)&&
+        !this.view.edges.some(e=>e.from===s.id||e.to===s.id))
+      const path=await fileAt(this.root,s.path)
+      if(doc)requireCurrent(doc.path===s.path&&doc.hash===digest(s.text)&&doc.kind===kind(s.path))
+      if(!doc||doc.deleted){
+        requireCurrent(!previous.file&&previous.backup===doc?.deleted&&!await conflicts(this.root,basename(s.path)))
+        return 'absent'
+      }
+      const file=await readSource(path)
+      requireCurrent(file.key===previous.file&&file.hash===doc.hash)
+      return 'present'
+    }catch{return 'unknown'}
+  }
+  async saveSuggestion(s:Suggested,remove:boolean){
+    const previous=this.suggestions.get(s)
+    requireCurrent(previous&&await this.suggestionState(s)===(remove?'present':'absent'))
+    const title='保存提案批次'
+    if(s.kind==='link'){
+      const links=remove?this.links.filter(l=>l.id!==s.item.id):[...this.links,s.item]
+      this.hooks.checkTabs?.([s.item.from,s.item.to].map(id=>join(this.root,this.doc(id).path)))
+      await this.publish(title,[],this.view.docs,links,this.view.folders,undefined,async edges=>{
+        requireCurrent(remove||edges.some(e=>e.id===s.item.id&&e.status==='ok'))
+        requireCurrent(await this.suggestionState(s)===(remove?'present':'absent'))
+      })
+      return
+    }
+    const {id,path,text}=s
+    const doc:Doc={id,path,kind:kind(path),hash:digest(text)}
+    if(remove){
+      if(!await this.hooks.confirm('撤销新建的文档并移至本机恢复区？',path))throw Error('已取消撤销，原件未变化。')
+      requireCurrent(await this.suggestionState(s)==='present')
+      // Rebuild inbound edges from the registered sources. The graph cache
+      // may predate a new reference made outside the application.
+      const {files,issues}=await this.sources(this.view.docs)
+      requireCurrent(!issues.length)
+      const graph=projectGraph(this.view.docs,new Map([...files].map(([p,t])=>[p,raw(t)])),this.links)
+      requireCurrent(!graph.some(e=>e.from===id||e.to===id))
+      doc.deleted=randomUUID()
+      await mkdir(this.cache,{recursive:true,mode:0o700})
+      await writeExact(join(this.cache,doc.deleted),text,false)
+    }
+    const docs=this.view.docs.some(d=>d.id===id)?this.view.docs.map(d=>d.id===id?doc:d):[...this.view.docs,doc]
+    this.hooks.checkTabs?.([join(this.root,path)])
+    await this.publish(title,[{path,before:remove?text:null,after:remove?null:text}],docs,this.links,this.view.folders,undefined,
+      async edges=>{
+        // A pre-existing dangling link must not silently become live.
+        requireCurrent(!edges.some(e=>e.from===id||e.to===id))
+        requireCurrent(await this.suggestionState(s)===(remove?'present':'absent'))
+      })
+    previous.backup=doc.deleted
+    previous.file=remove?undefined:(await readSource(await fileAt(this.root,path))).key
   }
   async unlink(id:string){
     const links=this.links.filter(e=>e.id!==id)

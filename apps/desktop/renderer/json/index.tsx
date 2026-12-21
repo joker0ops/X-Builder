@@ -9,6 +9,7 @@ import {
   type JsonDocument, type JsonNode, type Span,
 } from '../../../../packages/json/src/index'
 import { editLines, keyEdit } from '../../../../packages/json/src/edit'
+import { updateJson } from '../../../../packages/json/src/incremental'
 import { localSchema, validateSchema, type LocalSchema } from '../../../../packages/json/src/schema'
 import { Structure, label } from './Structure'
 import { Highlight } from './Highlight'
@@ -30,7 +31,14 @@ export default function JsonEditor({ input, text, active, tab, source, select, c
   const [, refresh] = useState(0)
   // During typing the textarea can be newer than a main-process snapshot.
   const value = active ? input.current?.value ?? text : ''
-  const doc = useMemo(() => parseJson(value, jsonc), [value, jsonc])
+  const previousParse = useRef<{ doc: JsonDocument, jsonc: boolean }>(undefined)
+  const doc = useMemo(() => {
+    const previous = previousParse.current
+    return previous?.jsonc === jsonc && input.current
+      ? updateJson(previous.doc, value, input.current.selectionStart, jsonc)
+      : parseJson(value, jsonc)
+  }, [value, jsonc, input])
+  useLayoutEffect(() => { previousParse.current = { doc, jsonc } }, [doc, jsonc])
   const checked = useMemo(() => active && schema ? validateSchema(doc,schema.compiled) : undefined,[doc,schema,active])
   const path = useMemo(() => pathAt(doc.root, offset), [doc, offset])
   const line = indexAt(doc.lines, offset, n => n)
@@ -41,7 +49,11 @@ export default function JsonEditor({ input, text, active, tab, source, select, c
     if (!active) return
     const el = input.current!
     const cursor = () => setOffset(el.selectionStart)
-    const update = () => { cursor(); refresh(n => n + 1) }
+    const update = () => {
+      cursor()
+      // Native input is normally followed by selectionchange for the same edit.
+      if (previousParse.current?.doc.source !== el.value) refresh(n => n + 1)
+    }
     const frame = requestAnimationFrame(update)
     el.addEventListener('selectionchange', update)
     el.addEventListener('input', update)

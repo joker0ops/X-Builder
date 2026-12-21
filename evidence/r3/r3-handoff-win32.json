@@ -1,0 +1,112 @@
+{
+  "date": "2026-12-21T22:52:33.052Z",
+  "os": "win32",
+  "release": "10.0.26100",
+  "arch": "x64",
+  "node": "v24.19.0",
+  "scope": "Disposable fixture. Scripted user decisions, OS dialogs and external developer. A separate Node process runs the assertions. No human or third-party certification.",
+  "checks": [
+    "TC-A10 related payment/cancellation conflict leaves a plan only",
+    "TC-A04 saved anchor and separate branch start at the same commit while original changes remain staged and unstaged",
+    "TC-A06 real failing assertion and implementation deviation cannot pass",
+    "TC-A05 corrected commit invalidates prior evidence and passes independent fixture rerun plus scripted review",
+    "TC-A10 changing the saved spec makes both reports historical and source navigation returns to the original anchor"
+  ],
+  "screenshots": [
+    "reports/r3-handoff-deviation.png",
+    "reports/r3-handoff-review.png"
+  ],
+  "runs": [
+    {
+      "implementation": "export const reserve = (stock, count) => stock - count - count\n",
+      "data": {
+        "handoffId": "a0e5da9d-280b-4029-8298-fae2c2dfb7c1",
+        "specHash": "c8bd4e03d034c305477e6864c45fba81b0b9e551585e3216b6c5606b8b9d6968",
+        "candidateCommit": "34b45e27c19bc4c1c5baf1afb6efe6dfddb2a65b",
+        "config": "stock-1",
+        "environment": "win32 x64 / Node v24.19.0",
+        "results": [
+          {
+            "id": "unit",
+            "status": "failed",
+            "command": "node --test --test-reporter=tap verify.mjs",
+            "startedAt": "2026-12-21T22:52:48.888Z",
+            "finishedAt": "2026-12-21T22:52:49.029Z",
+            "exitCode": 1,
+            "cases": [
+              "STOCK-1"
+            ],
+            "assertions": [
+              "库存 1，购买 1 件后剩余 0"
+            ],
+            "failure": "verify.mjs:4 · 预期 0，实际 -1"
+          }
+        ],
+        "evidence": [
+          {
+            "name": "deviation-output.txt",
+            "sha256": "de121810bd3b7138cc22c2e2cbe5504d3e44d8219059cb8ae0ca7a0dad7a8b4a"
+          }
+        ]
+      },
+      "output": "TAP version 13\n# Subtest: STOCK-1\nnot ok 1 - STOCK-1\n  ---\n  duration_ms: 1.0366\n  type: 'test'\n  location: '<fixture>\\\\verify.mjs:4:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    \n    -1 !== 0\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: 0\n  actual: -1\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///<fixture>/verify.mjs:4:30)\n    Test.runInAsyncScope (node:async_hooks:227:14)\n    Test.run (node:internal/test_runner/test:1382:25)\n    Test.start (node:internal/test_runner/test:1242:17)\n    startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17)\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 0\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 71.8068\n",
+      "reportHash": "8cf4cbeb29ecc925dc85d19629b0461b3f6161aab1dcc95da33766a2da8d0f42"
+    },
+    {
+      "implementation": "export const reserve = (stock, count) => stock - count\n",
+      "data": {
+        "handoffId": "a0e5da9d-280b-4029-8298-fae2c2dfb7c1",
+        "specHash": "c8bd4e03d034c305477e6864c45fba81b0b9e551585e3216b6c5606b8b9d6968",
+        "candidateCommit": "79b549756124422d5f955e6afbdbeb9de46f2c8e",
+        "config": "stock-1",
+        "environment": "win32 x64 / Node v24.19.0",
+        "results": [
+          {
+            "id": "unit",
+            "status": "passed",
+            "command": "node --test --test-reporter=tap verify.mjs",
+            "startedAt": "2026-12-21T22:53:00.450Z",
+            "finishedAt": "2026-12-21T22:53:00.589Z",
+            "exitCode": 0,
+            "cases": [
+              "STOCK-1"
+            ],
+            "assertions": [
+              "库存 1，购买 1 件后剩余 0"
+            ],
+            "failure": ""
+          }
+        ],
+        "evidence": [
+          {
+            "name": "review-output.txt",
+            "sha256": "415076058b5bf20be4f5058eb9aae6bcc2c1b5c8027c76e3fe338c4a8f546834"
+          }
+        ]
+      },
+      "output": "TAP version 13\n# Subtest: STOCK-1\nok 1 - STOCK-1\n  ---\n  duration_ms: 0.521\n  type: 'test'\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 1\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 72.6954\n",
+      "reportHash": "0ed2dbab607fdb7087175870d10fe6ffeec8763d8b3f42124a33039f5497a3b5"
+    }
+  ],
+  "errors": [],
+  "base": "7086081523dba0954577db18284de71a6726548e",
+  "before": {
+    "stock": "0f81b0ecde970f0308a821ee76a3f8d298a8db7ea0eefb5234d6b0fcfe70ebbb",
+    "index": "ac919f3ec230fe1c34c5bf29390c0afa02d58b7cea14a9a600e7f4b067ea985e",
+    "spec": "907bcf92c6e1c589779a050aaf7259a246dc9df25a7fc85e9eb7bc72d993397e"
+  },
+  "version": "0.6.0",
+  "electron": "45.8.1",
+  "appAsarSHA256": "863a2608e8375f333e442adfa8cb880475c5c54db631a754afb2772a07a230be",
+  "handoffId": "a0e5da9d-280b-4029-8298-fae2c2dfb7c1",
+  "specHash": "c8bd4e03d034c305477e6864c45fba81b0b9e551585e3216b6c5606b8b9d6968",
+  "redacted": [
+    "temporary fixture directory in TAP diagnostics"
+  ],
+  "after": {
+    "stock": "0f81b0ecde970f0308a821ee76a3f8d298a8db7ea0eefb5234d6b0fcfe70ebbb",
+    "index": "ac919f3ec230fe1c34c5bf29390c0afa02d58b7cea14a9a600e7f4b067ea985e",
+    "spec": "907bcf92c6e1c589779a050aaf7259a246dc9df25a7fc85e9eb7bc72d993397e"
+  },
+  "result": "passed"
+}

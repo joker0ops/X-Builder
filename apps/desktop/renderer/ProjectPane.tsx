@@ -126,6 +126,14 @@ function Graph({p,focus,run,close}:{p:ProjectView,focus?:Doc,run:Run,close:()=>v
 
 export function ProjectPane({p,active,error}:{p:ProjectView,active?:string,error?:string|null}){
   const [query,setQuery]=useState('')
+  const [pages,setPages]=useState<Record<string,number>>({})
+  function page(items:Doc[],bucket:string){
+    const count=(pages[bucket]??1)*100
+    return <>{items.slice(0,count).map(file)}
+      {items.length>count&&<button className="pr-add" onClick={()=>setPages(v=>({...v,[bucket]:(v[bucket]??1)+1}))}>
+        显示更多 · 余 {items.length-count} 份
+      </button>}</>
+  }
   const [popup,show]=useState<Popup|null>(null)
   const [selected,select]=useState('')
   const [dest,setDest]=useState('')
@@ -182,7 +190,7 @@ export function ProjectPane({p,active,error}:{p:ProjectView,active?:string,error
         <button title={'在'+label+'内新建文档'} onClick={()=>open('newDoc','',prefix(dir)+'未命名.md')}><FilePlus2 size={14}/></button>
       </div>
       {!collapsed&&<div className="pr-children">
-        {children.map(f=>branch(f,title(f),level+1))}{items.map(file)}
+        {children.map(f=>branch(f,title(f),level+1))}{page(items,'dir:'+dir)}
         {!items.length&&!children.length&&<button className="pr-add" onClick={()=>open('newDoc','',prefix(dir)+'未命名.md')}><Plus size={13}/>新建文档</button>}
       </div>}
     </div>
@@ -190,7 +198,7 @@ export function ProjectPane({p,active,error}:{p:ProjectView,active?:string,error
   const labels={newDoc:'新建文档',newFolder:'新建文件夹',copy:'复制文档',move:'移动或重命名',files:'项目文件',map:'关系图谱',access:'工具读取范围',trash:'本机恢复区',options:focus?title(focus.path):'文档操作'}
   const matches=docs.filter(d=>location(d.path).toLowerCase().includes(query.toLowerCase()))
   const problems=p.edges.filter(e=>e.status!=='ok').length
-  return <aside className="pr-pane" data-testid="project-panel" data-project-id={p.projectId} data-revision={p.revision}>
+  return <aside className="pr-pane" data-testid="project-panel" data-document-count={docs.length} data-project-id={p.projectId} data-revision={p.revision}>
     <div className="pr-row pr-heading">
       <Boxes size={17}/><strong title={p.root}>{p.name}</strong>
       <button title="刷新项目" disabled={busy||!!p.readOnly} onClick={()=>run({action:'refresh'})}><RefreshCw size={14}/></button>
@@ -206,8 +214,8 @@ export function ProjectPane({p,active,error}:{p:ProjectView,active?:string,error
       <button onClick={()=>run({action:'rollback'})}>回滚</button></div>}
     {p.issues.map(msg=><p key={msg} className="pr-warn">{msg}</p>)}
     {!blocked&&<>
-      <div className="pr-search"><Search size={14}/><input aria-label="搜索已登记文档" value={query} onChange={e=>setQuery(e.target.value)} placeholder="搜索已登记文档"/></div>
-      {query?<>{matches.map(file)}{!matches.length&&<p className="pr-hint">没有匹配的文档</p>}</>:<>
+      <div className="pr-search"><Search size={14}/><input aria-label="搜索已登记文档" value={query} onChange={e=>{setQuery(e.target.value);setPages(v=>({...v,query:1}))}} placeholder="搜索已登记文档"/></div>
+      {query?<>{page(matches,'query')}{!matches.length&&<p className="pr-hint">没有匹配的文档</p>}</>:<>
         {branch('','项目文件')}{branch(specs,'规格文档')}
         <div className="pr-section">{docs.filter(d=>d.path===glossary).map(file)}
         <button data-testid="project-graph" onClick={()=>open('map',current?.id)}>

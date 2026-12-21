@@ -1,10 +1,25 @@
 # X-Builder 多类型文档编辑器
 
-X-Builder 是面向 Windows、macOS 和 Linux 的本地桌面工作台。0.5.0 开发版可在同一窗口编辑图形、Markdown、JSON 和表格。你可以直接打开文件，或在项目中管理词典、跨文档引用和 Git 分支。外部智能体接入安排在 R3。
+X-Builder 是面向 Windows、macOS 和 Linux 的本地桌面工作台。0.6.0 开发版可在同一窗口编辑图形、Markdown、JSON 和表格。你可以直接打开文件，或在项目中管理词典、跨文档引用和 Git 分支。智能体通过本机 MCP 或手工交换提出建议，用户在原编辑器审阅、撤销和保存。
 
 **[打开可交互原型](docs/workbench.html)**　·　[增补版 PRD](docs/PRD.md)　·　[开发方案](docs/development-plan.md)　·　[验收清单](docs/acceptance.md)　·　[需求追踪表](docs/traceability.md)
 
-## 桌面版 0.5.0 · R2
+## 桌面版 0.6.0 · R3
+
+按 **Ctrl+Shift+I**（macOS 菜单映射为 **⌘+Shift+I**）打开“智能体协作”。可以先在本机整理一份需求草稿，或只选中图里的一个节点，请外部工具给出改字建议。文档编辑无需安装智能体。用[交付流程示例](docs/r3-guide.md#第一次试用)可在本机试完导出、审阅、撤销和保存。
+
+| 任务 | 入口与说明 |
+|---|---|
+| 按对象分享、审阅提案、处理保存冲突 | [协作入门与操作边界](docs/r3-guide.md) |
+| 连接 MCP 客户端、核对版本与授权 | [本机连接](docs/r3-bridge.md) · [通用 Skill](skills/x-builder/SKILL.md) · [17 项操作](skills/x-builder/references/operations.md) |
+| 选择规格、检查候选改动与验证报告 | [开发交接](docs/r3-handoff.md) · [报告字段](skills/x-builder/references/handoff.md) |
+| 核对支持的系统与未验事项 | [Windows 运行记录](evidence/r3/README.md) · [60 组验收矩阵](docs/r3-acceptance.md) · [性能实测](docs/r3-performance.md) |
+
+本轮在 Windows x64 验证。macOS 和 Linux 仍需实机验收，安装包未签名。工具桥默认关闭，应用不代替用户向外部发送文件，也不主动执行仓库命令。
+
+![在图形编辑器中核对智能体提出的节点文字修改](evidence/r3/r3-review.png)
+
+### 项目与专业编辑
 
 ![从笔记追踪交付说明和业务词典的双向关系](evidence/r2/r2-graph.png)
 
@@ -48,9 +63,11 @@ npm start
 - `npm run examples` 在系统临时目录复制四份示例后打开桌面版。可放心修改副本，需长期保留时请另存。
 - `npm run check` 进行严格类型检查、文档服务契约测试和需求文档检查。
 - `npm run verify` 加上生产构建、目录打包、独立临时用户配置下的桌面回归。`reports/` 保存本次结果，`evidence/` 保存已归档的阶段记录。
-- `npm run dist -- --prepackaged release/win-unpacked` 以已验证的 Windows 目录构建本地安装包。首次打包还需下载平台工具。没有自动发布步骤。Windows x64 可用 `./scripts/check-windows-package.ps1` 比对安装包内的应用代码与十一份测试报告。
+- `npm run test:r3` 仅运行打包版的协作、双客户端、交接和项目建议回归。`XB_TEST_CODEX=1` 要求真实 Codex CLI，未安装时会失败。默认模式可在缺少 CLI 时使用合成客户端。
+- `npm run test:performance` 独立执行 TC-C05 性能测量。按[复现说明](docs/r3-performance.md)核对测试包、设备与原始样本。
+- `npm run dist -- --prepackaged release/win-unpacked` 以已验证的 Windows 目录构建本地安装包。首次打包还需下载平台工具。没有自动发布步骤。Windows x64 可用 `./scripts/check-windows-package.ps1` 比对安装包内的应用代码、适配器和 Skill 与十五份桌面报告。
 
-当前基础工作台支持 UTF-8 普通文件（读取上限 8 MiB），可从文件菜单、系统启动参数或拖入窗口打开。按 Ctrl+S 手动保存，Ctrl+Shift+S 另存，导出副本不改变原路径。切换标签保留各自的撤销历史。Ctrl+B 显示打开文件树，Ctrl+P 快速定位，Ctrl+Shift+P 打开命令，Ctrl+Shift+F 仅搜索打开的文档。macOS 对应主键为 Cmd。尚未连接 Skill 或模型。
+当前基础工作台支持 UTF-8 普通文件（读取上限 8 MiB），可从文件菜单、系统启动参数或拖入窗口打开。按 Ctrl+S 手动保存，Ctrl+Shift+S 另存，导出副本不改变原路径。切换标签保留各自的撤销历史。Ctrl+B 显示打开文件树，Ctrl+P 快速定位，Ctrl+Shift+P 打开命令，Ctrl+Shift+F 仅搜索打开的文档。macOS 对应主键为 Cmd。使用外部客户端前请阅读授权预览。
 
 独立文件模式下主窗口正常退出把文件路径和源码视口写入本机应用数据，重启未指定文件时尝试恢复。崩溃恢复稿可能包含原文和未保存内容，以本地明文保存在用户配置目录。外部改动触发版本检查。请先用测试文件验证保存与恢复，勿将恢复稿作为备份。
 

@@ -1,0 +1,81 @@
+{
+  "date": "2026-12-21T22:51:13.829Z",
+  "os": "win32",
+  "release": "10.0.26100",
+  "arch": "x64",
+  "checks": [
+    "TC-F06 Markdown and JSON independent undo/redo, save boundaries, canceled native close and selection",
+    "TC-U01 four text adapters, tree and viewport bounds at four sizes and emulated 2x DPI",
+    "TC-U03 twenty same-name long paths, drag order, keyboard quick open and full-text match selection",
+    "TC-U02 dark editor contrast, keyboard focus, Escape, local find, emulated Chinese IME and close via menu",
+    "TC-U03 tab position, viewport, recently closed tab and no-argument session restart with focus and theme"
+  ],
+  "layouts": [
+    {
+      "width": 1024,
+      "height": 720,
+      "deviceScaleFactor": 1,
+      "widths": [
+        912.4000015258789,
+        672.4000015258789,
+        912.4000015258789,
+        912.4000015258789
+      ],
+      "treeWidth": 664.3999938964844
+    },
+    {
+      "width": 1280,
+      "height": 800,
+      "deviceScaleFactor": 1,
+      "widths": [
+        1168.400001525879,
+        872.4375381469727,
+        1168.400001525879,
+        1168.400001525879
+      ],
+      "treeWidth": 920.3999938964844
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "deviceScaleFactor": 1,
+      "widths": [
+        1328.400001525879,
+        994.0375747680664,
+        1328.400001525879,
+        1328.400001525879
+      ],
+      "treeWidth": 1080.3999938964844
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "deviceScaleFactor": 1,
+      "widths": [
+        1808.400001525879,
+        1448.400001525879,
+        1808.400001525879,
+        1808.400001525879
+      ],
+      "treeWidth": 1560.3999938964844
+    },
+    {
+      "width": 1024,
+      "height": 720,
+      "deviceScaleFactor": 2,
+      "widths": [
+        912.4000015258789,
+        672.4000015258789,
+        912.4000015258789,
+        912.4000015258789
+      ],
+      "treeWidth": 664.3999938964844
+    }
+  ],
+  "errors": [],
+  "version": "0.6.0",
+  "electron": "45.8.1",
+  "appAsarSHA256": "863a2608e8375f333e442adfa8cb880475c5c54db631a754afb2772a07a230be",
+  "darkEditorContrast": 13.461485948910429,
+  "result": "passed"
+}

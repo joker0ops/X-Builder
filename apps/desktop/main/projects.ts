@@ -34,7 +34,7 @@ export class ProjectController{
   private checking=false
   get view(){return this.current?.view??this.diagnostic}
   constructor(private desk:Desk,private window:()=>BrowserWindow|null,
-    private others:()=>Desk[],private refresh:()=>void){}
+    private others:()=>Desk[],private refresh:()=>void,private confirmLeave:()=>Promise<boolean>){}
   async init(){
     try{
       const rows=JSON.parse(await readFile(recentFile(),'utf8'))
@@ -134,6 +134,7 @@ export class ProjectController{
           revision:0,context:'只读诊断',tracked:[],permitted:[]}
       }
     }
+    if(!await this.confirmLeave())return false
     if(this.desk.state().tabs.length){
       await this.desk.closeAll()
       if(this.desk.state().tabs.length)return false

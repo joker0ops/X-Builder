@@ -5,6 +5,7 @@ import {
 import { isAbsolute, join } from 'node:path'
 import { readFile } from 'node:fs/promises'
 import { launchPaths } from '../../../packages/documents/src/open'
+import {AgentController} from './agent'
 import { ProjectController } from './projects'
 import { reference,schema } from './references'
 import { RecoveryStore } from '../../../packages/documents/src/recovery'
@@ -32,7 +33,7 @@ function newHost(primary:boolean):Host {
   let picking = false
   let editSequence = 0
 
-  let closing = false
+  let closing = false, confirmedExit = false
 
   const desk:Desk = new Desk(refresh,{
     get store() { return recovery ??= new RecoveryStore(join(app.getPath('userData'),'recovery')) },
@@ -50,7 +51,8 @@ function newHost(primary:boolean):Host {
     beforeRefresh:file=>projects.check(file),
     scope:file=>projects.scope(file),
     stale:async(file,scope)=>projects.scope(file)!==scope||!await projects.check(file),
-    afterSave:file=>projects.afterSave(file),
+    batch:(id,close)=>agent.batch(id,close),
+    afterSave:async file=>{agent.saved(file);await projects.afterSave(file)},
     remember:primary?session=>remember(stateFile(),projects.view?{files:[],active:null}:session).catch(()=>desk.notify('保存窗口会话失败。')):undefined,
     async pick(name,copy) {
       if(!win) return null
@@ -77,13 +79,15 @@ function newHost(primary:boolean):Host {
     },
   })
 
-  const projects:ProjectController=new ProjectController(desk,()=>win,()=>Array.from(hosts,h=>h.desk),refresh)
+  const projects:ProjectController=new ProjectController(desk,()=>win,()=>Array.from(hosts,h=>h.desk),refresh,()=>agent.confirmLeave())
+  const agent:AgentController=new AgentController(projects,desk,()=>win,refresh)
   void projects.init().then(()=>refresh())
 
   function refresh(metadataOnly=false) {
     if (!listening || !win || win.isDestroyed()) return
     const snapshot = desk.state()
-    snapshot.project=projects.view
+    snapshot.agent=agent.sync()
+    if(!metadataOnly)snapshot.project=projects.view
     snapshot.recent=projects.recent
     const tab = snapshot.tabs.find(t => t.id === snapshot.activeId)
     win.setTitle(tab ? (tab.dirty?'● ':'') + tab.name + ' — X-Builder' : 'X-Builder')
@@ -152,6 +156,7 @@ function newHost(primary:boolean):Host {
         {label:'替换',id:'edit.replace',accelerator:mac?'Cmd+Alt+F':'Ctrl+H',click:command('replace')},
       ] },
       { label: '视图', submenu: [
+        {label:'智能体协作',id:'view.agent',accelerator:'CmdOrCtrl+Shift+I',click:command('agent')},
         {label:'文件树',id:'view.tree',accelerator:'CmdOrCtrl+B',click:command('tree')},
         {label:'搜索打开的文档',id:'view.search',accelerator:'CmdOrCtrl+Shift+F',click:command('search')},
         {label:'快速打开',id:'view.quick',accelerator:'CmdOrCtrl+P',click:command('quick')},
@@ -169,14 +174,21 @@ function newHost(primary:boolean):Host {
 
   function bindBridge(view:BrowserWindow) {
     const ipcMain=view.webContents.ipc
+    ipcMain.handle(events.agent,(event,action,data)=>{
+      if(!win||event.sender!==win.webContents||event.senderFrame!==win.webContents.mainFrame||
+        event.senderFrame.url!==home)return {ok:false,error:'拒绝请求。'}
+      return agent.command(action,data)
+    })
     on(events.finish,ok=>{
       if(!closing)return
       if(ok!==true){closing=false;quitRequested=false;return}
-      void desk.closeAll().then(()=>{
+      void agent.confirmLeave().then(async allow=>{
+        if(!allow){closing=false;quitRequested=false;return}
+        await desk.closeAll()
         closing=false
         if(desk.state().tabs.length){quitRequested=false;return}
-        if(!view.isDestroyed())view.close()
-      })
+        if(!view.isDestroyed()){confirmedExit=true;view.close()}
+      }).catch(()=>{closing=false;quitRequested=false})
     })
     function on(channel: string, action: (payload: unknown) => void) {
       ipcMain.on(channel, (event: IpcMainEvent, payload: unknown) => {
@@ -305,7 +317,7 @@ function newHost(primary:boolean):Host {
     focus()
     view.on('focus',()=>{focus();void desk.check()})
     view.on('close',event=>{
-      if(!desk.state().tabs.length)return
+      if(!desk.state().tabs.length&&(confirmedExit||!agent.unsavedProject))return
       event.preventDefault()
       if(closing)return
       closing=true
@@ -324,6 +336,7 @@ function newHost(primary:boolean):Host {
       win=null
       listening=false
       clearInterval(timer)
+      agent.dispose()
       projects.dispose()
       hosts.delete(host)
       desk.dispose()

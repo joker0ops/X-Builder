@@ -38,8 +38,14 @@ export default function DiagramPanel(props:EditorProps){
   useEffect(()=>{
     if(!props.active)return
     const show=()=>setRaw(true)
+    const focus=(e:Event)=>{
+      setRaw(false)
+      const detail=(e as CustomEvent).detail
+      requestAnimationFrame(()=>window.dispatchEvent(new CustomEvent('xb-node',{detail})))
+    }
+    window.addEventListener('xb-focus-node',focus)
     window.addEventListener('xb-source',show)
-    return ()=>window.removeEventListener('xb-source',show)
+    return ()=>{window.removeEventListener('xb-source',show);window.removeEventListener('xb-focus-node',focus)}
   },[props.active])
   const source=raw||!result.doc
   return <div className="dg">
@@ -256,6 +262,19 @@ function Canvas(props:EditorProps & {doc:Diagram,onRaw:()=>void}){
     commit({...base,nodes:[...base.nodes,...pasted],edges:[...base.edges,...edges]})
     select(pasted.map(n=>n.id))
   }
+  useEffect(()=>{
+    if(!active)return
+    const focus=(e:Event)=>{
+      const {pageId,nodeId}=(e as CustomEvent).detail
+      const i=doc.pages.findIndex(p=>p.id===pageId)
+      if(i<0)return
+      switchPage(i)
+      select([nodeId])
+      fitPage(doc.pages[i])
+    }
+    window.addEventListener('xb-node',focus)
+    return ()=>window.removeEventListener('xb-node',focus)
+  },[doc,active])
   function switchPage(i:number){select([]);pageTo(i);edit(undefined);drag(undefined)}
   function addPage(){
     const p:Page={id:id(),name:'页面 '+(doc.pages.length+1),nodes:[],edges:[]}

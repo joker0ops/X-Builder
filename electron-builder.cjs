@@ -7,6 +7,10 @@ module.exports = {
   electronDist: path.resolve('node_modules/electron/dist'),
   directories: { output: 'release', buildResources: 'resources' },
   files: ['build/main.cjs', 'build/preload.cjs', 'build/renderer/**/*', 'package.json'],
+  extraResources: [
+    {from:'build/stdio.cjs',to:'x-builder/stdio.cjs'},
+    {from:'skills/x-builder',to:'x-builder/skills/x-builder',filter:['**/*']},
+  ],
   asar: true, npmRebuild: false,
   // Let Windows release the freshly copied executable before embedding ASAR metadata.
   afterExtract: async ({ electronPlatformName }) => {
@@ -25,4 +29,3 @@ module.exports = {
     maintainer: 'X-Builder', desktop: { entry: { StartupWMClass: 'X-Builder' } },
   },
 }
-

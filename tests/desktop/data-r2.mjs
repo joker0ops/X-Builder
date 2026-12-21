@@ -163,7 +163,15 @@ try {
   await writeFile(other,JSON.stringify(back))
   await writeFile(diagram,JSON.stringify(example))
   await tab(md)
-  await embedded.scrollIntoViewIfNeeded()
+  // The two Mermaid previews above the reference finish asynchronously
+  // after tab activation and change its vertical position. Keep the lazy
+  // preview visible until the cyclic reference diagnostic actually renders.
+  await page.waitForFunction(()=>{
+    const ref=document.querySelector('main.editor:not([hidden]) [data-preview=file]')
+    if(!ref)return false
+    ref.scrollIntoView({block:'center',behavior:'instant'})
+    return !!ref.querySelector('.md-diagram-error')
+  })
   await embedded.locator('.md-diagram-error').waitFor()
   assert.equal(await source().inputValue(),changed)
   await embedded.getByRole('button',{name:'打开原图'}).waitFor()

@@ -32,6 +32,7 @@ export interface DeskHost {
   beforeRefresh?:(file:SourceFile)=>Promise<boolean>
   scope?:(file:SourceFile)=>string|undefined
   stale?:(file:SourceFile,scope:string)=>Promise<boolean>
+  batch?:(id:string,close:boolean)=>Promise<boolean|undefined>
   afterSave?:(file:SourceFile)=>Promise<void>
   pick: (name:string, copy:boolean) => Promise<string|null>
   confirm: (message:string, detail:string) => Promise<boolean>
@@ -146,6 +147,56 @@ export class Desk {
     const item=this.closed.pop()
     if(!item){this.notify('没有最近关闭的文档。');return}
     await this.open([item.path],[item])
+  }
+  buffer(path:string){
+    const e=this.entries.find(t=>t.base?.path===path)
+    if(!e?.base)return
+    return {id:e.id,revision:e.revision,base:e.base,text:e.text,dirty:dirty(e),blocked:!!e.conflict||!!e.detachedDraft||isReadOnly(e)}
+  }
+  // Validate every participant before the first mutation. In particular no
+  // await, modal or renderer IPC is allowed between these two passes.
+  replaceGroup(items:{id:string,revision:number,old:string,text:string}[]){
+    if(!items.length||this.writing||this.disposed||new Set(items.map(i=>i.id)).size!==items.length)throw Error('文档忙，请稍后再试。')
+    const group=items.map(i=>{
+      const e=this.entries.find(t=>t.id===i.id)
+      if(!e?.base||e.conflict||e.detachedDraft||isReadOnly(e)||e.revision!==i.revision||e.text!==i.old)
+        throw Error('目标已有其他修改，请重新比较。')
+      return e
+    })
+    group.forEach((e,i)=>{
+      e.text=items[i].text
+      e.revision++
+      e.generation=(e.generation??0)+1
+      e.previousBase=undefined
+      this.schedule(e)
+    })
+    this.active=group[0]
+    this.notify()
+  }
+  restoredBases(items:{id:string,file:SourceFile}[]){
+    for(const {id,file} of items){
+      const e=this.entries.find(t=>t.id===id)
+      if(!e?.base||e.base.path!==file.path||e.base.hash!==file.hash)continue
+      e.base=file
+      e.conflict=undefined
+      e.dismissed=undefined
+      this.observe(e)
+    }
+    this.changed()
+  }
+  async savedGroup(items:{id:string,revision:number,file:SourceFile}[]){
+    const entries=items.map(i=>{
+      const e=this.entries.find(t=>t.id===i.id)
+      if(!e||e.base?.path!==i.file.path)throw Error('保存时标签已关闭，请重开比较。')
+      return e
+    })
+    entries.forEach((e,i)=>{
+      e.base=items[i].file
+      e.conflict=undefined;e.dismissed=undefined;e.savedRevision=items[i].revision
+      this.observe(e)
+    })
+    this.changed()
+    await Promise.all(entries.map(e=>this.flush(e)))
   }
   matchesBase(id:string,file:SourceFile){
     const entry=this.entries.find(e=>e.id===id)
@@ -310,9 +361,13 @@ export class Desk {
   private async persist(e:Entry,as=false,copy=false,force?:SourceFile):Promise<boolean> {
     if(e.detachedDraft&&!as){this.notify('这是其他上下文的草稿，请先比较并另存为新文件。');return false}
     if(isReadOnly(e)&&!copy){this.notify('不支持的文件版本，已按只读方式打开。可导出原文副本。');return false}
-    this.writing=true
-    this.notify()
     try {
+      if(!as&&this.host.batch){
+        const handled=await this.host.batch(e.id,false)
+        if(handled!==undefined)return handled
+      }
+      this.writing=true
+      this.notify()
       const path=as||!e.base?await this.host.pick(e.name,copy):e.base.path
       if(!path) return false
       let base=force??e.base
@@ -406,6 +461,8 @@ export class Desk {
   }
   private async canClose(e:Entry) {
     if(!dirty(e)) return true
+    const handled=await this.host.batch?.(e.id,true)
+    if(handled!==undefined)return handled&&!dirty(e)
     const before=e.revision
     const answer=await this.host.onClose(e.name)
     if(answer==='cancel' || e.revision!==before) return false

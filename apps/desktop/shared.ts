@@ -21,6 +21,7 @@ export type TabInfo = {
 }
 
 export type DeskState = {
+  agent?:{pending:number,enabled:boolean,revision:number}
   project?:ProjectView
   recent?:{name:string,id:string,root:string}[]
   tabs: TabInfo[]
@@ -34,6 +35,7 @@ export type DeskState = {
 
 export type ImageChoice={src:string,alt:string,preview:string}
 export interface Desktop {
+  agent(action:string,data?:Record<string,unknown>):Promise<{ok:boolean,value?:unknown,error?:string}>
   createDocument(kind:FileKind,text:string):void
   renameDocument(id:string):void
   schema():Promise<{name:string,text:string}|null>
@@ -67,7 +69,7 @@ declare global {
 }
 
 export const events = {
-  createDocument:'desk:create',renameDocument:'desk:rename',schema:'desk:schema',reference:'desk:reference',project:'desk:project',
+  agent:'desk:agent',createDocument:'desk:create',renameDocument:'desk:rename',schema:'desk:schema',reference:'desk:reference',project:'desk:project',
   image:'desk:image',previewImage:'desk:preview-image',exportFile:'desk:output',copyText:'desk:copy-text',
   ready: 'desk:ready', snapshot: 'desk:snapshot', open: 'desk:open',
   drop: 'desk:drop', activate: 'desk:activate', close: 'desk:close', dismiss: 'desk:dismiss',

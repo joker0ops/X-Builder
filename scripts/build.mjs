@@ -10,10 +10,13 @@ await Promise.all(['main','preload'].map(entry => bundle({
   platform: 'node', external: ['electron'], target: 'node22',
   legalComments: 'inline', logLevel: 'info',
 })))
+await bundle({
+  entryPoints:[path.join(root,'packages/bridge/src/stdio.ts')],
+  outfile:path.join(out,'stdio.cjs'),format:'cjs',bundle:true,platform:'node',target:'node22',
+})
 await vite({
   configFile: false,
   root: path.join(root, 'apps/desktop/renderer'),
   base: './',
   build: { outDir: path.join(out, 'renderer'), emptyOutDir: true, target: 'es2022' },
 })
-

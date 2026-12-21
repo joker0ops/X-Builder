@@ -39,6 +39,13 @@ async function policy(root: string) {
   }
 }
 
+// Evaluate an as-yet nonexistent document without granting a directory listing.
+export async function checkNewSpec(root:string,path:string,expectedDigest:string) {
+  const current=await policy(root).catch(()=>{ throw failure('POLICY_CHANGED') })
+  if(current.digest!==expectedDigest)throw failure('POLICY_CHANGED')
+  if(!path.startsWith('.xbuilder/docs/')||!current.allows(path))throw failure()
+}
+
 async function eligible(root: string, docs: readonly RegisteredDoc[], allows: (path: string) => boolean) {
   const selected = new Map<string, Entry>()
   const ids = new Set<string>()
